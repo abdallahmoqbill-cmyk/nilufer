@@ -300,10 +300,9 @@
                             </select>
                             <input id="prof-phone" type="tel" required placeholder="79XXXXXXX" class="col-span-2 border border-nl-border rounded-xl px-3 py-2">
                         </div>
-                        <select id="prof-country" onchange="populateGovernorates('prof-gov', this.value)" class="w-full border border-nl-border rounded-xl px-3 py-2 min-h-[42px] bg-white">
-                            <option value="JO">🇯🇴 الأردن</option><option value="SY">🇸🇾 سوريا</option><option value="PS">🇵🇸 فلسطين</option>
-                        </select>
-                        <select id="prof-gov" class="w-full border border-nl-border rounded-xl px-3 py-2 min-h-[42px] bg-white"></select>
+                        <select id="prof-country" onchange="onProfileCountryChange(this.value)" class="w-full border border-nl-border rounded-xl px-3 py-2 min-h-[42px] bg-white"></select>
+                        <select id="prof-gov" onchange="updateProfileShippingWarn(document.getElementById('prof-country').value, this.value)" class="w-full border border-nl-border rounded-xl px-3 py-2 min-h-[42px] bg-white"></select>
+                        <p id="prof-shipping-warn" class="hidden text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5"></p>
                         <input id="prof-area" type="text" placeholder="الحي / المنطقة (العنوان الأول)" class="w-full border border-nl-border rounded-xl px-3 py-2">
                         <input id="prof-addr2" type="text" placeholder="العنوان الثاني (اختياري)" class="w-full border border-nl-border rounded-xl px-3 py-2">
                         <button type="submit" class="w-full bg-nl-charcoal hover:bg-nl-rose text-white font-bold py-2.5 rounded-xl transition">حفظ التغييرات</button>
@@ -465,7 +464,7 @@
 
             <!-- TAB 5: SETTINGS, IBAN/CLIQ (TEMU STYLE) & HOME IMAGES -->
             <div id="admin-panel-settings" class="hidden">
-                <form id="admin-settings-form" onsubmit="saveAdminSettings(event)" novalidate class="bg-white border border-nl-border rounded-3xl p-5 sm:p-6 shadow-soft space-y-6 max-w-3xl">
+                <form id="admin-settings-form" onsubmit="saveAdminSettings(event)" novalidate class="bg-white border border-nl-border rounded-3xl p-5 sm:p-6 shadow-soft space-y-6 max-w-4xl">
                     <div class="space-y-3">
                         <h3 class="text-base font-extrabold text-nl-charcoal border-b border-nl-border pb-2">هوية المتجر والشعار</h3>
                         <div class="grid sm:grid-cols-2 gap-4 text-xs">
@@ -503,25 +502,17 @@
                     </div>
 
                     <div class="space-y-3">
-                        <h3 class="text-base font-extrabold text-nl-charcoal border-b border-nl-border pb-2">رسوم التوصيل (بالدينار) وأسعار الصرف</h3>
-                        <div class="grid sm:grid-cols-3 gap-3 text-xs">
-                            <div class="bg-nl-cream p-3.5 rounded-2xl space-y-2 border border-nl-border">
-                                <div class="font-extrabold">🇯🇴 الأردن (د.أ)</div>
-                                <label class="block font-bold"><input id="set-auto-rates" type="checkbox"> مزامنة سعر الصرف تلقائياً</label>
-<label class="block">التوصيل (د.أ): <input id="set-ship-JO" type="number" step="any" min="0" class="w-full mt-1 border rounded-lg px-2 py-1.5 bg-white font-bold"></label>
-                                <label class="block text-nl-stone">سعر الصرف: <input id="set-rate-JO" type="number" step="any" min="0.01" class="w-full mt-1 border rounded-lg px-2 py-1.5 bg-white"></label>
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-nl-border pb-2">
+                            <div>
+                                <h3 class="text-base font-extrabold text-nl-charcoal">الدول والمحافظات المتاح الشحن لها</h3>
+                                <p class="text-[11px] text-nl-stone">حدّد الدول والمحافظات المرسل لها، مع رسوم التوصيل وأسعار الصرف لكل دولة.</p>
                             </div>
-                            <div class="bg-nl-cream p-3.5 rounded-2xl space-y-2 border border-nl-border">
-                                <div class="font-extrabold">🇸🇾 سوريا (ل.س)</div>
-                                <label class="block">التوصيل (د.أ): <input id="set-ship-SY" type="number" step="any" min="0" class="w-full mt-1 border rounded-lg px-2 py-1.5 bg-white font-bold"></label>
-                                <label class="block text-nl-stone">1 JOD = SYP: <input id="set-rate-SY" type="number" step="any" min="0.01" class="w-full mt-1 border rounded-lg px-2 py-1.5 bg-white"></label>
-                            </div>
-                            <div class="bg-nl-cream p-3.5 rounded-2xl space-y-2 border border-nl-border">
-                                <div class="font-extrabold">🇵🇸 فلسطين (شيكل)</div>
-                                <label class="block">التوصيل (د.أ): <input id="set-ship-PS" type="number" step="any" min="0" class="w-full mt-1 border rounded-lg px-2 py-1.5 bg-white font-bold"></label>
-                                <label class="block text-nl-stone">1 JOD = ILS: <input id="set-rate-PS" type="number" step="any" min="0.01" class="w-full mt-1 border rounded-lg px-2 py-1.5 bg-white"></label>
-                            </div>
+                            <label class="inline-flex items-center gap-2 text-xs font-bold bg-nl-cream border border-nl-border px-3 py-1.5 rounded-full cursor-pointer">
+                                <input id="set-auto-rates" type="checkbox" class="accent-nl-rose">
+                                <span>مزامنة أسعار الصرف تلقائياً</span>
+                            </label>
                         </div>
+                        <div id="settings-countries-shipping" class="space-y-3.5 text-xs"></div>
                     </div>
 
                     <button type="submit" class="bg-nl-rose hover:bg-nl-roseDark text-white font-bold text-sm px-6 py-2.5 rounded-full shadow-sm">حفظ جميع الإعدادات</button>
@@ -592,8 +583,7 @@
             </div>
             <div class="space-y-2">
                 <h4 class="font-extrabold text-nl-gold">الشحن والولاء</h4>
-                <p class="text-white/80">🇯🇴 داخل الأردن: <strong id="footer-ship-jo">2 د.أ</strong></p>
-                <p class="text-white/80">🇸🇾 سوريا وفلسطين 🇵🇸: <strong id="footer-ship-out">10 د.أ (أو ما يعادلها)</strong></p>
+                <div id="footer-shipping-list" class="space-y-1.5"></div>
                 <div class="flex flex-wrap gap-2 pt-1">
                     <button type="button" onclick="openInfoModal('loyalty')" class="underline text-white/70 hover:text-white">برنامج الولاء</button>
                     <button type="button" onclick="openInfoModal('shipping')" class="underline text-white/70 hover:text-white">الشحن والتوصيل</button>
@@ -684,9 +674,7 @@
                 </div>
                 <div class="bg-nl-cream border border-nl-border rounded-2xl p-3.5 space-y-3">
                     <div class="grid sm:grid-cols-2 gap-3">
-                        <select id="co-country" onchange="onCheckoutCountryChange(this.value)" class="w-full border border-nl-border rounded-xl px-3 py-2 bg-white font-bold">
-                            <option value="JO">🇯🇴 الأردن</option><option value="SY">🇸🇾 سوريا</option><option value="PS">🇵🇸 فلسطين</option>
-                        </select>
+                        <select id="co-country" onchange="onCheckoutCountryChange(this.value)" class="w-full border border-nl-border rounded-xl px-3 py-2 bg-white font-bold"></select>
                         <select id="co-gov" class="w-full border border-nl-border rounded-xl px-3 py-2 bg-white"></select>
                     </div>
                     <input id="co-area" type="text" placeholder="الحي / الشارع / المنطقة السكنية *" class="w-full border border-nl-border rounded-xl px-3.5 py-2 bg-white">
@@ -807,21 +795,18 @@
                         <button type="button" onclick="previewProductUrl()" class="border rounded-full px-3 font-bold">إضافة</button>
                     </div>
                 </div>
-                <div class="bg-nl-cream/70 border border-nl-border rounded-2xl p-3.5 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <label class="font-extrabold text-nl-charcoal">القائمة المنسدلة للخيارات (مع صورة وتفاصيل لكل خيار)</label>
-                        <button type="button" onclick="addProductOptionRow()" class="bg-nl-charcoal hover:bg-nl-rose text-white text-[11px] font-bold px-3 py-1.5 rounded-full transition">+ إضافة خيار</button>
+                <div class="bg-nl-cream/70 border border-nl-border rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="font-extrabold text-nl-charcoal">خيارات المنتج (قائمة منسدلة اختيارية)</label>
+                        <span id="pm-opt-count" class="text-[10px] font-bold text-nl-stone"></span>
                     </div>
-                    <div>
-                        <label class="block font-bold mb-1 text-[11px] text-nl-stone">اسم القائمة المنسدلة (مثل: اللون، المقاس، الدرجة، الحجم)</label>
-                        <input id="pm-opt-name" placeholder="مثال: اللون" class="w-full border border-nl-border rounded-xl px-3 py-2 bg-white">
+                    <input id="pm-opt-name" placeholder="اسم القائمة (مثال: اللون، المقاس، الحجم)" class="w-full border border-nl-border rounded-xl px-3 py-2 bg-white text-xs">
+                    <div class="flex gap-2">
+                        <input id="pm-opt-quick" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddProductOptions();}" placeholder="أضف خياراً أو عدة خيارات مفصولة بفاصلة (وردي، أبيض، بيج)" class="flex-1 min-w-0 border border-nl-border rounded-xl px-3 py-2 bg-white text-xs">
+                        <button type="button" onclick="quickAddProductOptions()" class="bg-nl-charcoal hover:bg-nl-rose text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap transition">+ إضافة</button>
                     </div>
-                    <div class="flex flex-wrap gap-2 items-center">
-                        <input id="pm-opt-quick" type="text" placeholder="إضافة سريعة لأسماء مفصولة بفاصلة (مثال: وردي، أبيض، بيج)" class="flex-1 min-w-[180px] border border-nl-border rounded-xl px-3 py-1.5 bg-white text-[11px]">
-                        <button type="button" onclick="quickAddProductOptions()" class="border border-nl-border bg-white hover:bg-nl-roseSoft font-bold px-3 py-1.5 rounded-xl text-[11px]">إدراج</button>
-                    </div>
-                    <div id="pm-opt-items-list" class="space-y-2.5"></div>
-                    <p class="text-[10px] text-nl-stone">يمكنك رفع صورة لكل خيار أو لصق رابط https:// مع كتابة تفاصيل إضافية تظهر للعميل داخل القائمة المنسدلة.</p>
+                    <div id="pm-opt-items-list" class="space-y-1.5"></div>
+                    <p class="text-[10px] text-nl-stone">تظهر للعميل كقائمة منسدلة بسيطة. يمكنك إضافة صورة أو وصف اختياري لأي خيار عند الحاجة.</p>
                 </div>
                 <div class="pt-3 border-t flex justify-end gap-2">
                     <button type="button" onclick="closeProductModal()" class="px-5 py-2.5 rounded-full border font-bold text-nl-stone">إلغاء</button>
@@ -889,9 +874,7 @@
                 </div>
                 <div class="bg-nl-cream border border-nl-border rounded-2xl p-3.5 space-y-3">
                     <div class="grid sm:grid-cols-2 gap-3">
-                        <select id="gc-country" onchange="onGiftCountryChange(this.value)" class="w-full border border-nl-border rounded-xl px-3 py-2 bg-white font-bold">
-                            <option value="JO">🇯🇴 الأردن</option><option value="SY">🇸🇾 سوريا</option><option value="PS">🇵🇸 فلسطين</option>
-                        </select>
+                        <select id="gc-country" onchange="onGiftCountryChange(this.value)" class="w-full border border-nl-border rounded-xl px-3 py-2 bg-white font-bold"></select>
                         <select id="gc-gov" class="w-full border border-nl-border rounded-xl px-3 py-2 bg-white"></select>
                     </div>
                     <input id="gc-area" type="text" placeholder="الحي / الشارع / المنطقة السكنية *" class="w-full border border-nl-border rounded-xl px-3.5 py-2 bg-white">
@@ -988,6 +971,8 @@
         let liveEditorUnlocked = false;
         let tempProdImgs = [];
         let tempProdOptions = [];
+        let expandedOptIndexes = new Set();
+        let adminCustomGovsDraft = { JO: [], SY: [], PS: [] };
         let tempGiftImg = '';
         let tempPaymentProof = '';
         let selectedPdOpt = null;
@@ -1172,17 +1157,81 @@
         }
         function normalizeCountries(rawCountries) {
             const merged = JSON.parse(JSON.stringify(DEFAULT_COUNTRIES));
-            if (rawCountries && typeof rawCountries === 'object') {
-                ['JO', 'SY', 'PS'].forEach(code => {
-                    if (rawCountries[code]) {
-                        if (rawCountries[code].shippingJOD !== undefined) merged[code].shippingJOD = Number(rawCountries[code].shippingJOD) || 0;
-                        if (rawCountries[code].rate !== undefined && Number(rawCountries[code].rate) > 0) merged[code].rate = Number(rawCountries[code].rate);
+            ['JO', 'SY', 'PS'].forEach(code => {
+                const baseGovs = DEFAULT_COUNTRIES[code].govs.slice();
+                const raw = (rawCountries && typeof rawCountries === 'object') ? rawCountries[code] : null;
+                let customGovs = [];
+                if (raw) {
+                    if (raw.shippingJOD !== undefined) merged[code].shippingJOD = Number(raw.shippingJOD) || 0;
+                    if (raw.rate !== undefined && Number(raw.rate) > 0) merged[code].rate = Number(raw.rate);
+                    if (Array.isArray(raw.customGovs)) {
+                        customGovs = Array.from(new Set(raw.customGovs.map(g => String(g || '').trim()).filter(g => g && !baseGovs.includes(g))));
                     }
-                    merged[code].govs = DEFAULT_COUNTRIES[code].govs.slice();
-                    merged[code].currency = DEFAULT_COUNTRIES[code].currency;
-                });
+                }
+                const fullGovs = [...baseGovs, ...customGovs];
+                merged[code].currency = DEFAULT_COUNTRIES[code].currency;
+                merged[code].customGovs = customGovs;
+                merged[code].govs = fullGovs;
+                merged[code].enabled = raw && raw.enabled !== undefined ? !!raw.enabled : true;
+                if (raw && Array.isArray(raw.enabledGovs)) {
+                    const filtered = Array.from(new Set(raw.enabledGovs.map(g => String(g || '').trim()).filter(g => fullGovs.includes(g))));
+                    merged[code].enabledGovs = filtered.length ? filtered : (merged[code].enabled ? fullGovs.slice() : []);
+                } else {
+                    merged[code].enabledGovs = fullGovs.slice();
+                }
+            });
+            if (!['JO', 'SY', 'PS'].some(code => merged[code].enabled)) {
+                merged.JO.enabled = true;
+                if (!merged.JO.enabledGovs.length) merged.JO.enabledGovs = merged.JO.govs.slice();
             }
             return merged;
+        }
+        function getAllGovs(code) {
+            const c = state.settings.countries?.[code] || DEFAULT_COUNTRIES[code] || DEFAULT_COUNTRIES.JO;
+            const base = DEFAULT_COUNTRIES[code]?.govs || [];
+            const custom = Array.isArray(c.customGovs) ? c.customGovs : [];
+            return Array.from(new Set([...base, ...custom]));
+        }
+        function getEnabledGovs(code) {
+            const all = getAllGovs(code);
+            const c = state.settings.countries?.[code];
+            if (!c || !Array.isArray(c.enabledGovs)) return all;
+            return all.filter(g => c.enabledGovs.includes(g));
+        }
+        function getEnabledCountryCodes() {
+            const codes = ['JO', 'SY', 'PS'].filter(code => state.settings.countries?.[code]?.enabled !== false);
+            return codes.length ? codes : ['JO'];
+        }
+        function getEnabledCountries() {
+            return getEnabledCountryCodes().map(code => getCountryCfg(code));
+        }
+        function isCountryEnabled(code) {
+            return getEnabledCountryCodes().includes(code);
+        }
+        function ensureValidActiveCountry() {
+            const enabled = getEnabledCountryCodes();
+            if (!enabled.includes(state.country)) {
+                state.country = enabled[0];
+            }
+        }
+        function populateCountrySelect(id, selectedCode, includeDisabledFallback = false) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const enabled = getEnabledCountryCodes();
+            const opts = enabled.map(code => {
+                const c = getCountryCfg(code);
+                return `<option value="${code}" class="text-nl-charcoal">${c.flag} ${escapeHtml(c.name)}</option>`;
+            });
+            if (includeDisabledFallback && selectedCode && DEFAULT_COUNTRIES[selectedCode] && !enabled.includes(selectedCode)) {
+                const d = DEFAULT_COUNTRIES[selectedCode];
+                opts.push(`<option value="${selectedCode}" class="text-nl-charcoal">${d.flag} ${escapeHtml(d.name)} (متوقف حالياً)</option>`);
+            }
+            el.innerHTML = opts.join('');
+            if (selectedCode && Array.from(el.options).some(o => o.value === selectedCode)) {
+                el.value = selectedCode;
+            } else if (el.options.length) {
+                el.value = el.options[0].value;
+            }
         }
         function saveLocal() {
             try {
@@ -1205,6 +1254,7 @@
                         state.settings = { ...state.settings, ...p.settings };
                         state.settings.brandName = cleanBrandName(state.settings.brandName);
                         state.settings.countries = normalizeCountries(p.settings.countries);
+                        ensureValidActiveCountry();
                         if (!Array.isArray(state.settings.categories) || !state.settings.categories.length) {
                             state.settings.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
                         }
@@ -1344,7 +1394,12 @@
             const target = state.settings.loyaltyTarget || 10;
             const map = {
                 loyalty: ['برنامج الولاء والهدايا', `عند إتمام ${target} طلبات بحالة «تم التسليم» تحصل على هدية مجانية من معرض الهدايا في حسابك.`],
-                shipping: ['الشحن والتوصيل', `التوصيل داخل الأردن: ${formatShipping('JO')}. إلى سوريا: ${formatShipping('SY')}. إلى فلسطين: ${formatShipping('PS')}.`]
+                shipping: ['الشحن والتوصيل', getEnabledCountries().map(c => {
+                    const allGovs = getAllGovs(c.code);
+                    const enGovs = getEnabledGovs(c.code);
+                    const govTxt = enGovs.length >= allGovs.length ? 'جميع المحافظات' : `المحافظات المتاحة: ${enGovs.join('، ')}`;
+                    return `${c.flag} ${c.name}: ${formatShipping(c.code)} (${govTxt})`;
+                }).join(' — ')]
             };
             const item = map[type] || map.shipping;
             document.getElementById('info-modal-title').textContent = item[0];
@@ -1487,6 +1542,7 @@
                         state.settings = { ...state.settings, ...d };
                         state.settings.brandName = cleanBrandName(state.settings.brandName);
                         state.settings.countries = normalizeCountries(d.countries || state.settings.countries);
+                        ensureValidActiveCountry();
                         if (!Array.isArray(state.settings.categories) || !state.settings.categories.length) {
                             state.settings.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
                         }
@@ -1704,8 +1760,25 @@
             document.getElementById('header-logo-box').innerHTML = logoHtml;
             document.getElementById('footer-logo-box').innerHTML = logoHtml;
             document.getElementById('hero-art-svg').innerHTML = renderMedia(state.settings.heroImage || 'svg:serum', bn);
-            document.getElementById('footer-ship-jo').textContent = `${state.settings.countries.JO.shippingJOD} د.أ`;
-            document.getElementById('footer-ship-out').textContent = `${state.settings.countries.SY.shippingJOD} د.أ (أو ما يعادلها)`;
+            ensureValidActiveCountry();
+            const gSel = document.getElementById('global-country-select');
+            if (gSel) {
+                const enabledCodes = getEnabledCountryCodes();
+                gSel.innerHTML = enabledCodes.map(code => {
+                    const c = getCountryCfg(code);
+                    return `<option value="${code}" class="text-nl-charcoal">${c.flag} ${escapeHtml(c.name)} (${escapeHtml(c.currency)})</option>`;
+                }).join('');
+                gSel.value = state.country;
+            }
+            const ftrShip = document.getElementById('footer-shipping-list');
+            if (ftrShip) {
+                ftrShip.innerHTML = getEnabledCountries().map(c => {
+                    const allGovs = getAllGovs(c.code);
+                    const enGovs = getEnabledGovs(c.code);
+                    const sub = enGovs.length < allGovs.length ? ` <span class="text-white/50">(${enGovs.length} من ${allGovs.length} محافظة)</span>` : '';
+                    return `<p class="text-white/80">${c.flag} ${escapeHtml(c.name)}: <strong>${formatShipping(c.code)}</strong>${sub}</p>`;
+                }).join('');
+            }
             document.getElementById('header-user-label').textContent = state.userProfile ? String(state.userProfile.name || 'حسابي').split(' ')[0] : 'حسابي';
             const ig = state.settings.instagramHandle || '@nilferworld';
             const igHref = buildInstagramHref(ig);
@@ -1741,7 +1814,7 @@
         };
 
         window.setCountry = function (code) {
-            if (!DEFAULT_COUNTRIES[code]) return;
+            if (!DEFAULT_COUNTRIES[code] || !isCountryEnabled(code)) return;
             state.country = code;
             document.getElementById('global-country-select').value = code;
             renderStorefront();
@@ -1842,9 +1915,6 @@
             }
             return [];
         }
-        window.togglePdOptMenu = function () {
-            document.getElementById('pd-opt-menu')?.classList.toggle('hidden');
-        };
         window.selectPdOpt = function (pid, idx) {
             const p = state.products.find(x => x.id === pid);
             if (!p) return;
@@ -1852,40 +1922,16 @@
             const item = opts[idx];
             if (!item) return;
             selectedPdOpt = item;
-            const trig = document.getElementById('pd-opt-trigger-inner');
-            if (trig) {
-                trig.innerHTML = `
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-10 h-10 rounded-xl overflow-hidden bg-nl-cream border border-nl-border flex-shrink-0">${item.image ? renderMedia(item.image, item.label) : renderMedia(p.images?.[0], item.label)}</div>
-                        <div class="min-w-0 text-right">
-                            <div class="font-extrabold text-xs sm:text-sm text-nl-charcoal truncate">${escapeHtml(item.label)}</div>
-                            ${item.details ? `<div class="text-[11px] text-nl-stone line-clamp-2">${escapeHtml(item.details)}</div>` : ''}
-                        </div>
-                    </div>`;
+            const detailsEl = document.getElementById('pd-opt-details');
+            if (detailsEl) {
+                detailsEl.textContent = item.details || '';
+                detailsEl.classList.toggle('hidden', !item.details);
             }
-            const card = document.getElementById('pd-opt-selected-card');
-            if (card) {
-                if (item.details || item.image) {
-                    card.classList.remove('hidden');
-                    card.innerHTML = `
-                        ${item.image ? `<button type="button" onclick="openLightbox('${escJsAttr(item.image)}', '${escJsAttr(item.label)}')" class="w-14 h-14 rounded-xl overflow-hidden bg-white border flex-shrink-0">${renderMedia(item.image, item.label)}</button>` : ''}
-                        <div class="text-right text-xs min-w-0 flex-1">
-                            <div class="font-extrabold text-nl-charcoal">${escapeHtml(item.label)}</div>
-                            ${item.details ? `<p class="text-[11px] text-nl-stone leading-relaxed mt-0.5">${escapeHtml(item.details)}</p>` : ''}
-                        </div>`;
-                } else {
-                    card.classList.add('hidden');
-                }
-            }
-            if (item.image) {
+            const nextImg = item.image || p.images?.[0];
+            if (nextImg) {
                 const main = document.getElementById('pd-main');
-                if (main) main.innerHTML = renderMedia(item.image, item.label);
+                if (main) main.innerHTML = renderMedia(nextImg, item.label || p.name);
             }
-            document.getElementById('pd-opt-menu')?.classList.add('hidden');
-            document.querySelectorAll('#pd-opt-menu .pd-opt-row').forEach((el, i) => {
-                el.classList.toggle('bg-nl-roseSoft/60', i === idx);
-                el.classList.toggle('border-nl-rose', i === idx);
-            });
         };
         window.openProductDetailModal = function (pid) {
             const p = state.products.find(x => x.id === pid);
@@ -1898,37 +1944,12 @@
             const mainImg = selectedPdOpt?.image || p.images?.[0] || 'svg:serum';
 
             const dropdownHtml = optItems.length ? `
-                <div class="space-y-1.5 relative">
-                    <div class="text-xs font-extrabold text-nl-charcoal">${escapeHtml(p.optionName || 'اختر النوع / الخيار')}</div>
-                    <button type="button" onclick="togglePdOptMenu()" class="w-full border border-nl-border hover:border-nl-rose rounded-2xl px-3 py-2 bg-white flex items-center justify-between gap-2 shadow-sm transition">
-                        <div id="pd-opt-trigger-inner" class="flex-1 min-w-0">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <div class="w-10 h-10 rounded-xl overflow-hidden bg-nl-cream border border-nl-border flex-shrink-0">${selectedPdOpt.image ? renderMedia(selectedPdOpt.image, selectedPdOpt.label) : renderMedia(p.images?.[0], selectedPdOpt.label)}</div>
-                                <div class="min-w-0 text-right">
-                                    <div class="font-extrabold text-xs sm:text-sm text-nl-charcoal truncate">${escapeHtml(selectedPdOpt.label)}</div>
-                                    ${selectedPdOpt.details ? `<div class="text-[11px] text-nl-stone line-clamp-2">${escapeHtml(selectedPdOpt.details)}</div>` : ''}
-                                </div>
-                            </div>
-                        </div>
-                        <svg class="w-4 h-4 text-nl-stone flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                    </button>
-                    <div id="pd-opt-menu" class="hidden absolute inset-x-0 top-full mt-1 z-30 bg-white border border-nl-border rounded-2xl shadow-2xl max-h-64 overflow-y-auto p-1.5 space-y-1">
-                        ${optItems.map((it, idx) => `
-                            <button type="button" onclick="selectPdOpt('${escJsAttr(p.id)}', ${idx})" class="pd-opt-row w-full flex items-center gap-2.5 p-2 rounded-xl border text-right hover:bg-nl-cream transition ${idx === 0 ? 'bg-nl-roseSoft/60 border-nl-rose' : 'border-transparent'}">
-                                <div class="w-12 h-12 rounded-xl overflow-hidden bg-nl-cream border border-nl-border flex-shrink-0">${it.image ? renderMedia(it.image, it.label) : renderMedia(p.images?.[0], it.label)}</div>
-                                <div class="flex-1 min-w-0">
-                                    <div class="font-extrabold text-xs text-nl-charcoal">${escapeHtml(it.label)}</div>
-                                    ${it.details ? `<div class="text-[11px] text-nl-stone leading-snug mt-0.5">${escapeHtml(it.details)}</div>` : '<div class="text-[10px] text-nl-stone/70">اضغط للاختيار</div>'}
-                                </div>
-                            </button>`).join('')}
-                    </div>
-                    <div id="pd-opt-selected-card" class="${(selectedPdOpt.details || selectedPdOpt.image) ? '' : 'hidden'} flex items-center gap-2.5 p-2.5 rounded-2xl bg-nl-cream border border-nl-border">
-                        ${selectedPdOpt.image ? `<button type="button" onclick="openLightbox('${escJsAttr(selectedPdOpt.image)}', '${escJsAttr(selectedPdOpt.label)}')" class="w-14 h-14 rounded-xl overflow-hidden bg-white border flex-shrink-0">${renderMedia(selectedPdOpt.image, selectedPdOpt.label)}</button>` : ''}
-                        <div class="text-right text-xs min-w-0 flex-1">
-                            <div class="font-extrabold text-nl-charcoal">${escapeHtml(selectedPdOpt.label)}</div>
-                            ${selectedPdOpt.details ? `<p class="text-[11px] text-nl-stone leading-relaxed mt-0.5">${escapeHtml(selectedPdOpt.details)}</p>` : ''}
-                        </div>
-                    </div>
+                <div class="space-y-1.5">
+                    <label for="pd-opt-select" class="block text-xs font-extrabold text-nl-charcoal">${escapeHtml(p.optionName || 'اختر النوع / الخيار')}</label>
+                    <select id="pd-opt-select" onchange="selectPdOpt('${escJsAttr(p.id)}', Number(this.value))" class="w-full border border-nl-border focus:border-nl-rose rounded-xl px-3.5 py-2.5 bg-nl-cream/60 text-sm font-bold text-nl-charcoal focus:outline-none cursor-pointer">
+                        ${optItems.map((it, idx) => `<option value="${idx}" ${idx === 0 ? 'selected' : ''}>${escapeHtml(it.label)}${it.details ? ` — ${escapeHtml(it.details)}` : ''}</option>`).join('')}
+                    </select>
+                    <p id="pd-opt-details" class="${selectedPdOpt.details ? '' : 'hidden'} text-[11px] text-nl-stone leading-relaxed px-1">${escapeHtml(selectedPdOpt.details || '')}</p>
                 </div>` : '';
 
             document.getElementById('product-detail-content').innerHTML = `
@@ -2073,15 +2094,40 @@
         };
         window.closeCartDrawer = function () { document.getElementById('cart-drawer').classList.add('hidden'); };
 
-        window.populateGovernorates = function (id, code, sel) {
+        window.populateGovernorates = function (id, code, sel, onlyEnabled = true, includeDisabledFallback = false) {
             const el = document.getElementById(id);
             if (!el) return;
-            el.innerHTML = (DEFAULT_COUNTRIES[code]?.govs || []).map(g => `<option value="${escapeHtml(g)}" ${g === sel ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('');
+            const list = onlyEnabled ? getEnabledGovs(code) : getAllGovs(code);
+            const opts = list.map(g => `<option value="${escapeHtml(g)}" ${g === sel ? 'selected' : ''}>${escapeHtml(g)}</option>`);
+            if (includeDisabledFallback && sel && !list.includes(sel)) {
+                opts.push(`<option value="${escapeHtml(sel)}" selected>${escapeHtml(sel)} (خارج نطاق الشحن حالياً)</option>`);
+            }
+            if (!opts.length) {
+                opts.push('<option value="">لا توجد محافظات متاحة</option>');
+            }
+            el.innerHTML = opts.join('');
         };
         window.onCheckoutCountryChange = function (code) {
-            window.populateGovernorates('co-gov', code);
+            window.populateGovernorates('co-gov', code, '', true, false);
             document.getElementById('co-phone-code').value = DEFAULT_COUNTRIES[code]?.phoneCode || '+962';
             renderCheckoutSummary(code);
+        };
+        window.updateProfileShippingWarn = function (code, gov) {
+            const el = document.getElementById('prof-shipping-warn');
+            if (!el) return;
+            if (!isCountryEnabled(code)) {
+                el.textContent = 'تنبيه: الشحن إلى هذه الدولة متوقف حالياً. يمكنك تعديل العنوان عند الطلب.';
+                el.classList.remove('hidden');
+            } else if (gov && !getEnabledGovs(code).includes(gov)) {
+                el.textContent = 'تنبيه: المحافظة المحفوظة خارج نطاق الشحن حالياً.';
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        };
+        window.onProfileCountryChange = function (code) {
+            window.populateGovernorates('prof-gov', code, '', true, false);
+            updateProfileShippingWarn(code, document.getElementById('prof-gov')?.value || '');
         };
         function renderPaymentProofPreview() {
             const prev = document.getElementById('co-proof-preview');
@@ -2154,10 +2200,12 @@
             clampCartToStock(true);
             if (!state.cart.length) { window.showToast('السلة فارغة حالياً', 'warn'); return; }
             ['err-co-name', 'err-co-phone', 'err-co-area', 'err-co-proof'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+            ensureValidActiveCountry();
             const prof = state.userProfile;
-            const targetCountry = prof?.country && DEFAULT_COUNTRIES[prof.country] ? prof.country : state.country;
-            document.getElementById('co-country').value = targetCountry;
-            window.populateGovernorates('co-gov', targetCountry, prof?.gov);
+            const targetCountry = (prof?.country && isCountryEnabled(prof.country)) ? prof.country : state.country;
+            populateCountrySelect('co-country', targetCountry, false);
+            const profGovValid = prof?.country === targetCountry && getEnabledGovs(targetCountry).includes(prof?.gov) ? prof.gov : '';
+            window.populateGovernorates('co-gov', targetCountry, profGovValid, true, false);
             document.getElementById('co-phone-code').value = prof?.phoneCode || DEFAULT_COUNTRIES[targetCountry].phoneCode;
             if (prof) {
                 if (!document.getElementById('co-name').value) document.getElementById('co-name').value = prof.name || '';
@@ -2386,6 +2434,11 @@
             btn.disabled = true; btn.textContent = 'جاري الإرسال...';
             try {
                 const country = document.getElementById('co-country').value, c = getCountryCfg(country);
+                const govSelected = document.getElementById('co-gov').value;
+                if (!isCountryEnabled(country) || !getEnabledGovs(country).includes(govSelected)) {
+                    window.showToast('الشحن غير متاح حالياً إلى الدولة أو المحافظة المختارة.', 'error');
+                    return;
+                }
                 const stockIssues = [];
                 const qtyByProd = {};
                 state.cart.forEach(ci => { qtyByProd[ci.productId] = (qtyByProd[ci.productId] || 0) + Number(ci.qty || 1); });
@@ -2571,7 +2624,7 @@
                 const prof = {
                     id: cred.user.uid, name, email: em,
                     phoneCode: document.getElementById('reg-phone-code').value, phone: document.getElementById('reg-phone').value.trim(),
-                    country: state.country, gov: DEFAULT_COUNTRIES[state.country].govs[0], area: '', addr2: '',
+                    country: state.country, gov: (getEnabledGovs(state.country)[0] || DEFAULT_COUNTRIES[state.country].govs[0]), area: '', addr2: '',
                     completedOrders: 0, loyaltyAdjust: 0, claimedGifts: 0, _cloudExists: false
                 };
                 state.userProfile = prof;
@@ -2637,7 +2690,7 @@
             renderAll();
         };
         window.onGiftCountryChange = function (code) {
-            window.populateGovernorates('gc-gov', code);
+            window.populateGovernorates('gc-gov', code, '', true, false);
             document.getElementById('gc-phone-code').value = DEFAULT_COUNTRIES[code]?.phoneCode || '+962';
         };
         window.closeGiftClaimModal = function () {
@@ -2653,7 +2706,8 @@
 
             ['err-gc-name', 'err-gc-phone', 'err-gc-area'].forEach(id => document.getElementById(id).classList.add('hidden'));
             const prof = state.userProfile;
-            const targetCountry = prof?.country && DEFAULT_COUNTRIES[prof.country] ? prof.country : state.country;
+            ensureValidActiveCountry();
+            const targetCountry = (prof?.country && isCountryEnabled(prof.country)) ? prof.country : state.country;
             document.getElementById('gc-gift-id').value = gift.id;
             document.getElementById('gc-gift-preview').innerHTML = `
                 <div class="w-14 h-14 rounded-xl overflow-hidden bg-white border flex-shrink-0">${renderMedia(gift.image || 'svg:giftbox', gift.name)}</div>
@@ -2664,8 +2718,9 @@
             document.getElementById('gc-name').value = prof.name || '';
             document.getElementById('gc-phone-code').value = prof.phoneCode || DEFAULT_COUNTRIES[targetCountry].phoneCode;
             document.getElementById('gc-phone').value = prof.phone || '';
-            document.getElementById('gc-country').value = targetCountry;
-            window.populateGovernorates('gc-gov', targetCountry, prof.gov);
+            populateCountrySelect('gc-country', targetCountry, false);
+            const profGiftGov = prof?.country === targetCountry && getEnabledGovs(targetCountry).includes(prof?.gov) ? prof.gov : '';
+            window.populateGovernorates('gc-gov', targetCountry, profGiftGov, true, false);
             document.getElementById('gc-area').value = prof.area || '';
             document.getElementById('gc-addr2').value = prof.addr2 || '';
             document.getElementById('gc-notes').value = '';
@@ -2690,6 +2745,12 @@
             const comp = getCustomerCompletedCount(state.userProfile.id);
             const claimed = usedGifts(state.userProfile);
             if (Math.floor(comp / target) <= claimed) { window.showToast('لم تكمل عدد الطلبات المطلوب بعد.', 'warn'); return; }
+            const gcCountry = document.getElementById('gc-country').value;
+            const gcGov = document.getElementById('gc-gov').value;
+            if (!isCountryEnabled(gcCountry) || !getEnabledGovs(gcCountry).includes(gcGov)) {
+                window.showToast('التوصيل غير متاح حالياً إلى الدولة أو المحافظة المختارة.', 'error');
+                return;
+            }
 
             const btn = document.getElementById('btn-submit-gift');
             btn.disabled = true; btn.textContent = 'جاري إرسال طلب الهدية...';
@@ -2820,9 +2881,10 @@
             document.getElementById('prof-name').value = c.name || '';
             document.getElementById('prof-code').value = c.phoneCode || '+962';
             document.getElementById('prof-phone').value = c.phone || '';
-            const pc = c.country && DEFAULT_COUNTRIES[c.country] ? c.country : 'JO';
-            document.getElementById('prof-country').value = pc;
-            window.populateGovernorates('prof-gov', pc, c.gov);
+            const pc = c.country && DEFAULT_COUNTRIES[c.country] ? c.country : getEnabledCountryCodes()[0];
+            populateCountrySelect('prof-country', pc, true);
+            window.populateGovernorates('prof-gov', pc, c.gov, true, true);
+            updateProfileShippingWarn(pc, c.gov);
             document.getElementById('prof-area').value = c.area || '';
             document.getElementById('prof-addr2').value = c.addr2 || '';
         }
@@ -3129,43 +3191,48 @@
         };
         function drawProdOptions() {
             const box = document.getElementById('pm-opt-items-list');
+            const cnt = document.getElementById('pm-opt-count');
+            if (cnt) cnt.textContent = tempProdOptions.length ? `${tempProdOptions.length} خيار` : '';
             if (!box) return;
             if (!tempProdOptions.length) {
-                box.innerHTML = '<div class="text-[11px] text-nl-stone bg-white border border-dashed border-nl-border rounded-xl p-3 text-center">لا توجد خيارات بعد. اضغط «+ إضافة خيار» لإضافة خيار بصورة وتفاصيل.</div>';
+                box.innerHTML = '';
                 return;
             }
             box.innerHTML = tempProdOptions.map((opt, idx) => {
                 const img = safeMediaUrl(opt.image);
-                return `<div class="bg-white border border-nl-border rounded-xl p-2.5 space-y-2">
-                    <div class="flex items-start gap-2.5">
-                        <div class="w-14 h-14 rounded-xl bg-nl-cream border overflow-hidden flex-shrink-0 flex items-center justify-center relative">
-                            ${img ? `${renderMedia(img, opt.label)}<button type="button" title="إزالة الصورة" onclick="clearProdOptionImg(${idx})" class="absolute top-0 left-0 bg-white/95 text-red-600 font-bold text-[10px] px-1">×</button>` : '<span class="text-[10px] text-nl-stone text-center px-1">بدون صورة</span>'}
-                        </div>
-                        <div class="flex-1 min-w-0 grid sm:grid-cols-2 gap-2">
-                            <input type="text" value="${escapeHtml(opt.label || '')}" oninput="updateProdOptionField(${idx}, 'label', this.value)" placeholder="اسم الخيار * (مثال: وردي فاتح)" class="border border-nl-border rounded-lg px-2.5 py-1.5 text-xs font-bold">
-                            <input type="text" value="${escapeHtml(opt.details || '')}" oninput="updateProdOptionField(${idx}, 'details', this.value)" placeholder="تفاصيل الخيار (مثال: 50 مل / للبشرة الحساسة)" class="border border-nl-border rounded-lg px-2.5 py-1.5 text-xs">
-                        </div>
-                        <button type="button" onclick="removeProductOptionRow(${idx})" class="text-red-600 font-bold text-xs px-2 py-1 hover:bg-red-50 rounded-lg">حذف</button>
+                const isOpen = expandedOptIndexes.has(idx);
+                return `<div class="bg-white border border-nl-border rounded-xl p-2 space-y-2">
+                    <div class="flex items-center gap-2">
+                        ${img
+                            ? `<div class="w-9 h-9 rounded-lg bg-nl-cream border overflow-hidden flex-shrink-0 relative">${renderMedia(img, opt.label)}<button type="button" title="إزالة الصورة" onclick="clearProdOptionImg(${idx})" class="absolute top-0 left-0 bg-white/95 text-red-600 font-bold text-[10px] leading-none px-1 py-0.5">×</button></div>`
+                            : `<label title="إرفاق صورة للخيار (اختياري)" class="w-9 h-9 rounded-lg bg-nl-cream border border-dashed border-nl-border hover:border-nl-rose flex items-center justify-center flex-shrink-0 cursor-pointer text-sm">📷<input type="file" accept="image/*" class="hidden" onchange="handleProdOptionImgUpload(event, ${idx})"></label>`
+                        }
+                        <input type="text" value="${escapeHtml(opt.label || '')}" oninput="updateProdOptionField(${idx}, 'label', this.value)" placeholder="اسم الخيار *" class="flex-1 min-w-0 border border-nl-border rounded-lg px-2.5 py-1.5 text-xs font-bold">
+                        <button type="button" onclick="toggleProdOptionExtra(${idx})" class="px-2 py-1.5 rounded-lg border text-[11px] font-bold whitespace-nowrap transition ${isOpen || opt.details ? 'bg-nl-roseSoft border-nl-rose/40 text-nl-roseDark' : 'bg-nl-cream border-nl-border text-nl-stone hover:text-nl-charcoal'}">${isOpen ? 'إخفاء' : 'تفاصيل'}</button>
+                        <button type="button" title="حذف الخيار" onclick="removeProductOptionRow(${idx})" class="w-7 h-7 rounded-lg text-red-600 hover:bg-red-50 font-bold text-sm flex items-center justify-center flex-shrink-0">×</button>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <label class="bg-nl-roseSoft hover:bg-nl-rose hover:text-white text-nl-roseDark px-3 py-1 rounded-full font-bold text-[11px] cursor-pointer transition">📷 رفع صورة الخيار<input type="file" accept="image/*" class="hidden" onchange="handleProdOptionImgUpload(event, ${idx})"></label>
-                        <input type="url" dir="ltr" value="${opt.image?.startsWith('http') ? escapeHtml(opt.image) : ''}" oninput="updateProdOptionField(${idx}, 'image', this.value.trim())" placeholder="أو رابط صورة https://..." class="flex-1 min-w-[160px] border border-nl-border rounded-full px-2.5 py-1 text-[11px]">
+                    <div class="${isOpen ? '' : 'hidden'} grid sm:grid-cols-2 gap-2 pt-1.5 border-t border-nl-border/60">
+                        <input type="text" value="${escapeHtml(opt.details || '')}" oninput="updateProdOptionField(${idx}, 'details', this.value)" placeholder="وصف مختصر (اختياري: 50 مل / بشرة حساسة)" class="border border-nl-border rounded-lg px-2.5 py-1.5 text-[11px] bg-nl-cream/40">
+                        <input type="url" dir="ltr" value="${opt.image?.startsWith('http') ? escapeHtml(opt.image) : ''}" oninput="updateProdOptionField(${idx}, 'image', this.value.trim())" placeholder="رابط صورة https:// (اختياري)" class="border border-nl-border rounded-lg px-2.5 py-1.5 text-[11px] bg-nl-cream/40">
                     </div>
                 </div>`;
             }).join('');
         }
-        window.addProductOptionRow = function () {
-            tempProdOptions.push({ label: '', details: '', image: '' });
+        window.toggleProdOptionExtra = function (idx) {
+            if (expandedOptIndexes.has(idx)) expandedOptIndexes.delete(idx);
+            else expandedOptIndexes.add(idx);
             drawProdOptions();
         };
         window.quickAddProductOptions = function () {
             const inp = document.getElementById('pm-opt-quick');
             const names = inp.value.split(/[,،]/).map(x => x.trim()).filter(Boolean);
+            if (!names.length) return;
             names.forEach(n => {
                 if (!tempProdOptions.some(o => o.label === n)) tempProdOptions.push({ label: n, details: '', image: '' });
             });
             inp.value = '';
             drawProdOptions();
+            inp.focus();
         };
         window.updateProdOptionField = function (idx, field, val) {
             if (!tempProdOptions[idx]) return;
@@ -3173,6 +3240,12 @@
         };
         window.removeProductOptionRow = function (idx) {
             tempProdOptions.splice(idx, 1);
+            const nextExpanded = new Set();
+            expandedOptIndexes.forEach(i => {
+                if (i < idx) nextExpanded.add(i);
+                else if (i > idx) nextExpanded.add(i - 1);
+            });
+            expandedOptIndexes = nextExpanded;
             drawProdOptions();
         };
         window.clearProdOptionImg = function (idx) {
@@ -3195,6 +3268,10 @@
             const existing = id ? state.products.find(x => x.id === id) : null;
             tempProdImgs = (existing?.images || []).slice();
             tempProdOptions = getProductOptionItems(existing).map(x => ({ ...x }));
+            expandedOptIndexes = new Set();
+            tempProdOptions.forEach((opt, i) => {
+                if (opt.details || (opt.image && opt.image.startsWith('http'))) expandedOptIndexes.add(i);
+            });
             document.getElementById('pm-opt-name').value = existing?.optionName || '';
             document.getElementById('pm-opt-quick').value = '';
             drawProdOptions();
@@ -3551,11 +3628,7 @@
                 </div>`;
 
             document.getElementById('set-auto-rates').checked = state.settings.autoRates !== false;
-            ['JO', 'SY', 'PS'].forEach(c => {
-                document.getElementById(`set-ship-${c}`).value = state.settings.countries[c].shippingJOD;
-                document.getElementById(`set-rate-${c}`).value = Math.round(Number(getCountryCfg(c).rate) * 100) / 100;
-                document.getElementById(`set-rate-${c}`).oninput = () => { document.getElementById('set-auto-rates').checked = false; };
-            });
+            renderAdminCountriesSettings();
             const cats = state.settings.categories || DEFAULT_CATEGORIES;
             document.getElementById('settings-home-images').innerHTML = `
                 <div class="bg-nl-cream p-3 rounded-xl border space-y-2">
@@ -3603,6 +3676,121 @@
             if (isCloudMode && db) cloudWrite(setDoc(publicDoc('settings', 'store'), state.settings, { merge: true }), 'استعادة الصورة');
             loadAdminSettingsForm(); renderAll(); window.showToast('تمت استعادة الصورة الافتراضية');
         };
+        function renderAdminGovsGrid(code, checkedSet) {
+            const wrap = document.getElementById(`adm-govs-grid-${code}`);
+            if (!wrap) return;
+            const baseGovs = DEFAULT_COUNTRIES[code].govs;
+            const customGovs = adminCustomGovsDraft[code] || [];
+            const allGovs = [...baseGovs, ...customGovs];
+            wrap.innerHTML = allGovs.map(g => {
+                const isCustom = !baseGovs.includes(g);
+                const checked = checkedSet.has(g);
+                return `<div class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border bg-white hover:border-nl-rose transition select-none">
+                    <label class="inline-flex items-center gap-1.5 flex-1 min-w-0 cursor-pointer">
+                        <input type="checkbox" class="adm-gov-chk-${code} accent-nl-rose flex-shrink-0" value="${escapeHtml(g)}" ${checked ? 'checked' : ''} onchange="updateAdminGovCount('${code}')">
+                        <span class="truncate font-semibold text-nl-charcoal text-[11px]">${escapeHtml(g)}</span>
+                    </label>
+                    ${isCustom ? `<button type="button" title="حذف المحافظة المضافة" onclick="deleteAdminCustomGov('${code}', '${escJsAttr(g)}')" class="text-red-500 hover:text-red-700 font-bold text-xs leading-none px-1 flex-shrink-0">×</button>` : ''}
+                </div>`;
+            }).join('');
+            window.updateAdminGovCount(code);
+        }
+        function getCheckedAdminGovs(code) {
+            return new Set(Array.from(document.querySelectorAll(`.adm-gov-chk-${code}:checked`)).map(el => el.value));
+        }
+        function renderAdminCountriesSettings() {
+            const container = document.getElementById('settings-countries-shipping');
+            if (!container) return;
+            adminCustomGovsDraft = {};
+            container.innerHTML = ['JO', 'SY', 'PS'].map(code => {
+                const c = state.settings.countries[code] || DEFAULT_COUNTRIES[code];
+                const isEn = c.enabled !== false;
+                const rateLabel = code === 'JO' ? 'سعر الصرف' : (code === 'SY' ? '1 JOD = SYP' : '1 JOD = ILS');
+                const rateVal = Math.round(Number(getCountryCfg(code).rate) * 100) / 100;
+                adminCustomGovsDraft[code] = Array.isArray(c.customGovs) ? c.customGovs.slice() : [];
+                return `<div class="bg-nl-cream/70 border border-nl-border rounded-2xl p-4 space-y-3" id="adm-country-card-${code}">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <label class="inline-flex items-center gap-2.5 cursor-pointer">
+                            <input id="set-enabled-${code}" type="checkbox" ${isEn ? 'checked' : ''} onchange="onAdminCountryToggle('${code}')" class="w-4 h-4 accent-nl-rose">
+                            <span class="font-extrabold text-sm text-nl-charcoal">${c.flag} ${escapeHtml(c.name)} (${escapeHtml(c.currency)})</span>
+                            <span id="adm-country-badge-${code}" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isEn ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'}">${isEn ? 'مفعّلة للشحن' : 'متوقفة'}</span>
+                        </label>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                            <label class="inline-flex items-center gap-1.5 bg-white border border-nl-border rounded-xl px-2.5 py-1.5 font-bold">
+                                <span>التوصيل (د.أ):</span>
+                                <input id="set-ship-${code}" type="number" step="any" min="0" value="${escapeHtml(c.shippingJOD)}" class="w-16 text-center border-b border-nl-border focus:outline-none font-extrabold">
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 bg-white border border-nl-border rounded-xl px-2.5 py-1.5 text-nl-stone">
+                                <span>${rateLabel}:</span>
+                                <input id="set-rate-${code}" type="number" step="any" min="0.01" value="${escapeHtml(rateVal)}" oninput="document.getElementById('set-auto-rates').checked = false" class="w-20 text-center border-b border-nl-border focus:outline-none text-nl-charcoal font-bold">
+                            </label>
+                        </div>
+                    </div>
+                    <div id="adm-govs-wrap-${code}" class="space-y-2 pt-2 border-t border-nl-border/70 transition ${isEn ? '' : 'opacity-50'}">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="font-bold text-nl-charcoal text-[11px]">المحافظات المرسل لها: <span id="adm-gov-count-${code}" class="text-nl-roseDark"></span></div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="toggleAllAdminGovs('${code}', true)" class="bg-white border border-nl-border hover:bg-nl-roseSoft text-nl-charcoal text-[10px] font-bold px-2.5 py-1 rounded-full">تحديد الكل</button>
+                                <button type="button" onclick="toggleAllAdminGovs('${code}', false)" class="bg-white border border-nl-border hover:bg-red-50 text-nl-stone hover:text-red-600 text-[10px] font-bold px-2.5 py-1 rounded-full">إلغاء الكل</button>
+                            </div>
+                        </div>
+                        <div id="adm-govs-grid-${code}" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5"></div>
+                        <div class="flex gap-2 pt-1">
+                            <input id="adm-new-gov-${code}" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();addAdminCustomGov('${code}');}" placeholder="إضافة محافظة أو منطقة أخرى..." class="flex-1 min-w-0 bg-white border border-nl-border rounded-xl px-3 py-1.5 text-[11px]">
+                            <button type="button" onclick="addAdminCustomGov('${code}')" class="bg-white border border-nl-border hover:bg-nl-charcoal hover:text-white font-bold px-3 py-1.5 rounded-xl text-[11px] whitespace-nowrap transition">+ إضافة</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+            ['JO', 'SY', 'PS'].forEach(code => {
+                renderAdminGovsGrid(code, new Set(getEnabledGovs(code)));
+            });
+        }
+        window.onAdminCountryToggle = function (code) {
+            const isEn = !!document.getElementById(`set-enabled-${code}`)?.checked;
+            const wrap = document.getElementById(`adm-govs-wrap-${code}`);
+            const badge = document.getElementById(`adm-country-badge-${code}`);
+            if (wrap) wrap.classList.toggle('opacity-50', !isEn);
+            if (badge) {
+                badge.textContent = isEn ? 'مفعّلة للشحن' : 'متوقفة';
+                badge.className = `px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isEn ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'}`;
+            }
+        };
+        window.updateAdminGovCount = function (code) {
+            const total = document.querySelectorAll(`.adm-gov-chk-${code}`).length;
+            const checked = document.querySelectorAll(`.adm-gov-chk-${code}:checked`).length;
+            const el = document.getElementById(`adm-gov-count-${code}`);
+            if (el) {
+                el.textContent = `${checked} / ${total}`;
+                el.className = checked === 0 ? 'text-red-600 font-extrabold' : 'text-nl-roseDark font-extrabold';
+            }
+        };
+        window.toggleAllAdminGovs = function (code, selectAll) {
+            document.querySelectorAll(`.adm-gov-chk-${code}`).forEach(ch => { ch.checked = !!selectAll; });
+            window.updateAdminGovCount(code);
+        };
+        window.addAdminCustomGov = function (code) {
+            const inp = document.getElementById(`adm-new-gov-${code}`);
+            const val = (inp?.value || '').trim();
+            if (!val) return;
+            const baseGovs = DEFAULT_COUNTRIES[code].govs;
+            if (!adminCustomGovsDraft[code]) adminCustomGovsDraft[code] = [];
+            const checked = getCheckedAdminGovs(code);
+            if (!baseGovs.includes(val) && !adminCustomGovsDraft[code].includes(val)) {
+                adminCustomGovsDraft[code].push(val);
+            }
+            checked.add(val);
+            inp.value = '';
+            renderAdminGovsGrid(code, checked);
+            inp.focus();
+        };
+        window.deleteAdminCustomGov = function (code, govName) {
+            if (!adminCustomGovsDraft[code]) return;
+            const checked = getCheckedAdminGovs(code);
+            checked.delete(govName);
+            adminCustomGovsDraft[code] = adminCustomGovsDraft[code].filter(g => g !== govName);
+            renderAdminGovsGrid(code, checked);
+        };
         window.saveAdminSettings = function (e) {
             e.preventDefault();
             const brand = cleanBrandName(document.getElementById('set-brand-name').value.trim());
@@ -3638,14 +3826,37 @@
                 const u = document.getElementById(`img-cat-${c.key}`)?.value.trim();
                 if (u) c.image = u;
             }
-            ['JO', 'SY', 'PS'].forEach(c => {
+            const nextCountries = JSON.parse(JSON.stringify(state.settings.countries));
+            let enabledCountryCount = 0;
+            for (const c of ['JO', 'SY', 'PS']) {
+                const isEn = !!document.getElementById(`set-enabled-${c}`)?.checked;
+                const checkedGovs = Array.from(getCheckedAdminGovs(c));
+                const customGovs = (adminCustomGovsDraft[c] || []).slice();
+                const fullGovs = Array.from(new Set([...DEFAULT_COUNTRIES[c].govs, ...customGovs]));
+                if (isEn) {
+                    enabledCountryCount++;
+                    if (!checkedGovs.length) {
+                        window.showToast(`يجب تحديد محافظة واحدة على الأقل لدولة ${DEFAULT_COUNTRIES[c].name}.`, 'error');
+                        return;
+                    }
+                }
                 const shipRaw = String(document.getElementById(`set-ship-${c}`).value ?? '').replace(',', '.');
                 const rateRaw = String(document.getElementById(`set-rate-${c}`).value ?? '').replace(',', '.');
                 const shipVal = parseFloat(shipRaw);
                 const rateVal = parseFloat(rateRaw);
-                state.settings.countries[c].shippingJOD = (!Number.isNaN(shipVal) && shipVal >= 0) ? Math.round(shipVal * 100) / 100 : DEFAULT_COUNTRIES[c].shippingJOD;
-                state.settings.countries[c].rate = (!Number.isNaN(rateVal) && rateVal > 0) ? Math.round(rateVal * 100) / 100 : DEFAULT_COUNTRIES[c].rate;
-            });
+                nextCountries[c].enabled = isEn;
+                nextCountries[c].customGovs = customGovs;
+                nextCountries[c].govs = fullGovs;
+                nextCountries[c].enabledGovs = checkedGovs.filter(g => fullGovs.includes(g));
+                nextCountries[c].shippingJOD = (!Number.isNaN(shipVal) && shipVal >= 0) ? Math.round(shipVal * 100) / 100 : DEFAULT_COUNTRIES[c].shippingJOD;
+                nextCountries[c].rate = (!Number.isNaN(rateVal) && rateVal > 0) ? Math.round(rateVal * 100) / 100 : DEFAULT_COUNTRIES[c].rate;
+            }
+            if (enabledCountryCount === 0) {
+                window.showToast('يجب تفعيل دولة واحدة على الأقل للشحن.', 'error');
+                return;
+            }
+            state.settings.countries = nextCountries;
+            ensureValidActiveCountry();
             if (!checkDocSizeOk(state.settings, 'إعدادات المتجر والصور')) return;
             saveLocal();
             if (isCloudMode && db) cloudWrite(setDoc(publicDoc('settings', 'store'), state.settings, { merge: true }), 'حفظ الإعدادات');
@@ -3759,13 +3970,6 @@
             }
         };
 
-        document.addEventListener('click', ev => {
-            const menu = document.getElementById('pd-opt-menu');
-            if (!menu || menu.classList.contains('hidden')) return;
-            if (!ev.target.closest('#pd-opt-menu') && !ev.target.closest('button[onclick="togglePdOptMenu()"]')) {
-                menu.classList.add('hidden');
-            }
-        });
         initApp();
     </script>
 </body>
