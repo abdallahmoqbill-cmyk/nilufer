@@ -323,7 +323,8 @@
                 <button type="button" onclick="logoutUser()" class="text-xs font-bold text-red-600 hover:underline">تسجيل الخروج والدخول بحساب الإدارة</button>
             </div>
             <form id="admin-email-login-form" onsubmit="handleAdminEmailLogin(event)" class="space-y-3 text-right">
-                <input id="adm-login-pass" type="password" autocomplete="current-password" required placeholder="أدخل كود حساب الإدارة" dir="ltr" class="w-full border border-nl-border rounded-xl px-3.5 py-2.5 text-sm text-center font-mono">
+                <input id="adm-login-email" type="email" autocomplete="email" required placeholder="البريد الإلكتروني للإدارة" dir="ltr" class="w-full border border-nl-border rounded-xl px-3.5 py-2.5 text-sm text-right">
+                <input id="adm-login-pass" type="password" autocomplete="current-password" required placeholder="كلمة المرور" dir="ltr" class="w-full border border-nl-border rounded-xl px-3.5 py-2.5 text-sm text-right">
                 <p id="adm-login-err" class="hidden text-xs font-bold text-red-600"></p>
                 <button type="submit" id="btn-adm-login" class="w-full bg-nl-charcoal hover:bg-nl-rose text-white font-bold py-2.5 rounded-xl transition">دخول الإدارة</button>
             </form>
@@ -480,16 +481,10 @@
                     </div>
 
                     <div class="space-y-3">
-                        <h3 class="text-base font-extrabold text-nl-charcoal border-b border-nl-border pb-2">ربط بوابة الدفع (Visa / Mastercard — Payoneer Checkout)</h3>
+                        <h3 class="text-base font-extrabold text-nl-charcoal border-b border-nl-border pb-2">الدفع الإلكتروني (نظام Temu — IBAN / المحفظة بدون إظهار الاسم)</h3>
                         <div class="grid sm:grid-cols-2 gap-3 text-xs">
-                            <div class="sm:col-span-2">
-                                <label class="block font-bold mb-1">رابط بوابة الدفع (Payoneer / Backend API Endpoint — سري لا يظهر للزبون)</label>
-                                <input id="set-gateway-url" type="url" dir="ltr" placeholder="https://your-backend.example.com/payoneer/checkout" class="w-full border border-nl-border rounded-xl px-3 py-2 font-mono">
-                            </div>
-                            <div class="sm:col-span-2">
-                                <label class="block font-bold mb-1">معرّف حساب بايونيير / التاجر (Payoneer Merchant ID — سري للإدارة فقط)</label>
-                                <input id="set-payoneer-id" type="text" dir="ltr" placeholder="مثال: PAYONEER-STORE-XXXX" class="w-full border border-nl-border rounded-xl px-3 py-2 font-mono">
-                            </div>
+                            <div class="sm:col-span-2"><label class="block font-bold mb-1">رقم IBAN للتحويل (يظهر للعميل مع زر النسخ بدون اسم صاحب الحساب)</label><input id="set-iban" type="text" dir="ltr" class="w-full border border-nl-border rounded-xl px-3 py-2 font-mono font-bold"></div>
+                            <div><label class="block font-bold mb-1">حساب CliQ / المحفظة (اختياري)</label><input id="set-cliq" type="text" dir="ltr" class="w-full border border-nl-border rounded-xl px-3 py-2"></div>
                             <div><label class="block font-bold mb-1">حساب إنستغرام (للتواصل والزر العائم)</label><input id="set-instagram" type="text" dir="ltr" placeholder="@nilferworld" class="w-full border border-nl-border rounded-xl px-3 py-2"></div>
                             <div><label class="block font-bold mb-1">بريد Gmail لإشعارات الطلبات</label><input id="set-gmail" type="email" required dir="ltr" class="w-full border border-nl-border rounded-xl px-3 py-2"></div>
                         </div>
@@ -688,8 +683,8 @@
 
                 <div class="grid sm:grid-cols-2 gap-2.5">
                     <label class="flex items-start gap-2 border border-nl-border rounded-2xl p-3 cursor-pointer bg-white">
-                        <input type="radio" name="paymentMethod" value="بطاقة Visa / Mastercard (بوابة دفع آمنة)" checked onchange="togglePaymentDetails()" class="mt-1 accent-nl-rose">
-                        <div><div class="font-bold">بطاقة Visa / Mastercard</div><div class="text-[11px] text-nl-stone">بوابة دفع آمنة — لا تظهر بيانات التاجر</div></div>
+                        <input type="radio" name="paymentMethod" value="تحويل IBAN / CliQ" checked onchange="togglePaymentDetails()" class="mt-1 accent-nl-rose">
+                        <div><div class="font-bold">تحويل بنكي / IBAN / المحفظة</div><div class="text-[11px] text-nl-stone">بيانات التحويل تلقائية — نظام آمن</div></div>
                     </label>
                     <label class="flex items-start gap-2 border border-nl-border rounded-2xl p-3 cursor-pointer bg-white">
                         <input type="radio" name="paymentMethod" value="الدفع عند الاستلام" onchange="togglePaymentDetails()" class="mt-1 accent-nl-rose">
@@ -697,19 +692,21 @@
                     </label>
                 </div>
 
-                <!-- Secure Visa Payment Gateway Box (No IBAN / Payoneer details shown to customer) -->
-                <div id="cliq-details-box" class="bg-nl-roseSoft/40 border border-nl-rose/30 rounded-2xl p-4 text-xs space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div class="font-extrabold text-nl-charcoal">بوابة الدفع الإلكتروني الآمنة (Visa / Mastercard)</div>
-                        <span class="bg-white border border-nl-border px-2.5 py-0.5 rounded-full text-[10px] font-bold text-nl-wa">🔒 مشفّر</span>
+                <!-- Temu-style IBAN Payment Box (NO Account Holder Name Displayed) -->
+                <div id="cliq-details-box" class="bg-nl-roseSoft/50 border border-nl-rose/30 rounded-2xl p-4 text-xs space-y-2.5">
+                    <div class="font-extrabold text-nl-charcoal">بيانات التحويل التلقائية (يرجى التحويل ثم إرسال الطلب):</div>
+                    <div class="flex items-center justify-between gap-2 bg-white border border-nl-border rounded-xl p-2.5">
+                        <div class="min-w-0">
+                            <div class="text-[10px] text-nl-stone font-bold">رقم IBAN:</div>
+                            <div id="co-iban-text" dir="ltr" class="font-mono font-extrabold text-xs sm:text-sm text-nl-charcoal select-all break-all">JO49UBSI5200000520222055951001</div>
+                        </div>
+                        <button type="button" onclick="copyIban()" class="bg-nl-charcoal text-white px-3 py-1.5 rounded-lg font-bold text-[11px] whitespace-nowrap">نسخ</button>
                     </div>
-                    <input id="co-card-holder" type="text" autocomplete="cc-name" placeholder="الاسم كما يظهر على البطاقة" class="w-full border border-nl-border rounded-xl px-3 py-2.5 bg-white">
-                    <input id="co-card-number" type="text" inputmode="numeric" maxlength="19" autocomplete="cc-number" dir="ltr" placeholder="0000 0000 0000 0000" oninput="formatCardNumber(this)" class="w-full border border-nl-border rounded-xl px-3 py-2.5 bg-white font-mono text-left">
-                    <div class="grid grid-cols-2 gap-2.5" dir="ltr">
-                        <input id="co-card-exp" type="text" inputmode="numeric" maxlength="5" autocomplete="cc-exp" placeholder="MM/YY" oninput="formatCardExpiry(this)" class="w-full border border-nl-border rounded-xl px-3 py-2.5 bg-white font-mono text-center">
-                        <input id="co-card-cvv" type="password" inputmode="numeric" maxlength="4" autocomplete="cc-csc" placeholder="CVV" class="w-full border border-nl-border rounded-xl px-3 py-2.5 bg-white font-mono text-center">
+                    <div id="co-cliq-row" class="hidden flex items-center justify-between gap-2 bg-white border border-nl-border rounded-xl p-2.5 text-[11px] text-nl-stone">
+                        <span>أو عبر CliQ / المحفظة: <strong id="co-cliq-alias" dir="ltr" class="text-nl-charcoal font-mono select-all"></strong></span>
+                        <button type="button" onclick="copyCliq()" class="bg-nl-cream border border-nl-border text-nl-charcoal px-2.5 py-1 rounded-lg font-bold whitespace-nowrap">نسخ</button>
                     </div>
-                    <p class="text-[10px] text-nl-stone">يتم تمرير الدفع عبر بوابة الدفع المربوطة بحساب المتجر دون إظهار أي بيانات بنكية أو حساب بايونيير للزبون.</p>
+                    <input id="co-tx-ref" type="text" placeholder="رقم مرجع التحويل (اختياري)" class="w-full border border-nl-border rounded-xl px-3 py-2 bg-white">
                 </div>
 
                 <textarea id="co-notes" rows="2" placeholder="ملاحظات إضافية (اختياري)..." class="w-full border border-nl-border rounded-xl px-3.5 py-2 text-xs"></textarea>
@@ -748,21 +745,14 @@
                     <div><label class="block font-bold mb-1">المخزون *</label><input id="pm-stock" type="number" min="0" required class="w-full border rounded-xl px-3 py-2 font-bold"></div>
                     <div><label class="block font-bold mb-1">شارة</label><input id="pm-badge" type="text" class="w-full border rounded-xl px-3 py-2"></div>
                 </div>
-                <div>
-                    <label class="block font-bold mb-1">خيارات القائمة المنسدلة (مفصولة بفاصلة، مثال: 30ml, 50ml, وردي, لؤلؤي)</label>
-                    <input id="pm-variants" type="text" placeholder="مثال: صغير, وسط, كبير أو وردي, أبيض" class="w-full border rounded-xl px-3 py-2">
-                </div>
                 <div><label class="block font-bold mb-1">وصف مختصر</label><textarea id="pm-desc" rows="2" class="w-full border rounded-xl px-3 py-2"></textarea></div>
                 <div class="space-y-2">
-                    <label class="block font-bold">صور المنتج (يدعم عدة صور — رفع مباشر أو روابط)</label>
-                    <div class="flex gap-2">
-                        <input id="pm-image-url-add" type="url" dir="ltr" placeholder="أضف رابط صورة https://..." class="flex-1 border rounded-full px-3 py-2 font-mono">
-                        <button type="button" onclick="addProductImageUrl()" class="bg-nl-charcoal text-white px-4 py-2 rounded-full font-bold whitespace-nowrap">+ إضافة رابط</button>
+                    <label class="block font-bold">صورة المنتج</label>
+                    <div id="pm-img-preview" class="w-20 h-20 rounded-2xl border bg-nl-cream overflow-hidden"></div>
+                    <div class="flex flex-wrap gap-2">
+                        <label class="bg-nl-rose text-white px-4 py-2 rounded-full font-bold cursor-pointer">📷 رفع صورة<input type="file" accept="image/*" class="hidden" onchange="handleProductSingleUpload(event)"></label>
+                        <input id="pm-image-url-input" type="url" oninput="previewProductUrl(this.value)" placeholder="أو رابط صورة https://..." dir="ltr" class="flex-1 border rounded-full px-3 py-2">
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <label class="bg-nl-rose text-white px-4 py-2 rounded-full font-bold cursor-pointer">📷 رفع عدة صور<input type="file" accept="image/*" multiple class="hidden" onchange="handleProductMultiUpload(event)"></label>
-                    </div>
-                    <div id="pm-images-preview" class="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-1"></div>
                 </div>
                 <div class="pt-3 border-t flex justify-end gap-2">
                     <button type="button" onclick="closeProductModal()" class="px-5 py-2.5 rounded-full border font-bold text-nl-stone">إلغاء</button>
@@ -830,7 +820,6 @@
         import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const ADMIN_EMAIL = 'nilferworld@gmail.com';
-        const ADMIN_PASSCODE = 'abd2001236828';
         const DEFAULT_IBAN = 'JO49UBSI5200000520222055951001';
         const MAX_DOC_BYTES = 850000;
 
