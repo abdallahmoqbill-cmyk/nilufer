@@ -466,8 +466,7 @@
             <!-- TAB 5: SETTINGS, IBAN/CLIQ (TEMU STYLE) & HOME IMAGES -->
             <div id="admin-panel-settings" class="hidden">
 <div class="max-w-4xl mb-4 space-y-3 text-xs">
-    <div class="border rounded-2xl p-3 flex flex-wrap gap-2 items-center"><b>حذف دولة</b><select id="del-country" onfocus="fillDelCountry()" class="border rounded-xl px-3 py-2"><option value="">اختر</option></select>
-        <button type="button" onclick="setCountryRemoved(true)" class="border rounded-full px-4 py-2 font-bold text-red-600">حذف</button><button type="button" onclick="setCountryRemoved(false)" class="border rounded-full px-4 py-2 font-bold">استرجاع</button></div>
+    <div class="border rounded-2xl p-3 space-y-2"><b>الدول</b><div id="country-chips" class="flex flex-wrap gap-2"></div></div>
     <details class="border border-red-300 rounded-2xl p-3"><summary class="font-bold text-red-600">⚠️ منطقة الخطر: إعادة من الصفر</summary>
         <div class="flex flex-wrap gap-2 pt-3"><button type="button" onclick="secureReset('products')" class="border rounded-full px-4 py-2 font-bold">المنتجات والأقسام</button><button type="button" onclick="secureReset('customers')" class="border rounded-full px-4 py-2 font-bold">العملاء والخصومات</button><button type="button" onclick="secureReset('loyalty')" class="border rounded-full px-4 py-2 font-bold">الولاء والهدايا</button></div></details>
 </div>
@@ -1250,6 +1249,15 @@
             }
         }
         function saveLocal() {
+            if (saveLocalFull()) return true;
+            // الذاكرة ممتلئة: نحفظ الطلبات والهدايا بدون الصور الثقيلة
+            try {
+                const slim = (k, v) => (typeof v === 'string' && v.startsWith('data:')) ? '' : v;
+                localStorage.setItem(LOCAL_KEY, JSON.stringify({ orders: state.orders, customers: state.customers, loyaltyClaims: state.loyaltyClaims }, slim));
+                return true;
+            } catch (e) { window.showToast('امتلأت ذاكرة الجهاز — استخدم صوراً أصغر.', 'error'); return false; }
+        }
+        function saveLocalFull() {
             try {
                 localStorage.setItem(LOCAL_KEY, JSON.stringify({
                     settings: state.settings, products: state.products, gifts: state.gifts,
@@ -1257,8 +1265,7 @@
                 }));
                 return true;
             } catch (e) {
-                window.showToast('امتلأت الذاكرة المحلية — استخدم صوراً أصغر أو روابط صور.', 'error');
-                return false;
+                                return false;
             }
         }
         function loadLocal() {
@@ -1302,7 +1309,15 @@
         function usedGifts(c) {
             return state.claimsLoaded ? state.loyaltyClaims.filter(x => x.userId === c.id && x.status !== 'مرفوض').length : Number(c.claimedGifts || 0);
         }
-        function giftBase(c) { return Math.max(rawGiftBase(c), Number(c.resetAt || 0)); }
+        function giftBase(c) {
+            const key = 'nl_gift_base_' + c.id;
+            let base = Math.max(rawGiftBase(c), Number(c.resetAt || 0));
+            try {
+                if (state.claimsLoaded) localStorage.setItem(key, String(base));
+                else base = Math.max(base, Number(localStorage.getItem(key) || 0));
+            } catch (e) {}
+            return base;
+        }
         function rawGiftBase(c) {
             const target = Math.max(1, Number(state.settings.loyaltyTarget || 10));
             if (!state.claimsLoaded) return Math.max(Number(c.giftBase || 0), usedGifts(c) * target);
@@ -1725,7 +1740,7 @@
                     if (snap.empty && snap.metadata.fromCache) return;
                     const cloudOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                     const cloudIds = new Set(cloudOrders.map(o => o.id));
-                    const pendingLocal = state.orders.filter(o => o._pendingSync && (!o.userId || o.userId === uid) && !cloudIds.has(o.id));
+                    const pendingLocal = state.orders.filter(o => (o._localGuest || (o._pendingSync && (!o.userId || o.userId === uid))) && !cloudIds.has(o.id));
                     state.orders = [...pendingLocal, ...cloudOrders].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
                     saveLocal();
                     if (state.activeView === 'customer') renderCustomerPortal();
@@ -2541,6 +2556,29 @@
                     cleanOrder.items = cleanOrder.items.map(it => ({ ...it, image: (it.image && it.image.startsWith('data:')) ? '' : it.image }));
                 }
                 if (!checkDocSizeOk(cleanOrder, 'الطلب')) return;
+            if (isCloudMode && db) {
+                const need = {};
+                items.forEach(i => { need[i.productId] = (need[i.productId] || 0) + i.qty; });
+                try {
+                    const left = await runTransaction(db, async tx => {
+                        const rows = [];
+                        for (const [pid, qty] of Object.entries(need)) {
+                            const ref = publicDoc('products', pid), snap = await tx.get(ref);
+                            if (!snap.exists()) throw new Error('missing');
+                            const next = Number(snap.data().stock || 0) - qty;
+                            if (next < 0) throw new Error('short');
+                            rows.push({ pid, ref, next });
+                        }
+                        rows.forEach(r => tx.update(r.ref, { stock: r.next }));
+                        return rows;
+                    });
+                    left.forEach(r => { const p = state.products.find(x => x.id === r.pid); if (p) p.stock = r.next; });
+                    cleanOrder.stockDeducted = true;
+                } catch (e) {
+                    if (e.message === 'short') { window.showToast('الكمية لم تعد متوفرة، عدّل السلة.', 'warn'); return; }
+                    console.warn('stock not deducted', e);
+                }
+            }
 
                 const orderDoc = { ...cleanOrder, _pendingSync: true, ...(isGuest ? { _localGuest: true } : {}) };
                 state.orders.unshift(orderDoc);
@@ -2576,7 +2614,7 @@
                 document.getElementById('co-tx-ref').value = '';
                 document.getElementById('co-notes').value = '';
                 window.closeCheckoutModal();
-                renderAll();
+                renderAll(); playSound([523, 659, 784, 1047]);
 
                 const extraSuccess = `
                     <div class="p-4 bg-emerald-50 text-emerald-800 rounded-2xl font-bold text-center space-y-1">
@@ -2863,6 +2901,16 @@
             window.showToast('تم تسجيل الخروج');
             renderAll();
         };
+        function foldDelivered(id, list) {
+            const box = document.getElementById(id);
+            const done = [...box.children].filter((el, i) => list[i]?.status === 'تم التسليم');
+            if (!done.length) return;
+            const d = document.createElement('details');
+            d.className = 'border border-emerald-200 rounded-2xl p-3 space-y-2';
+            d.innerHTML = `<summary class="font-extrabold text-emerald-800 cursor-pointer">✅ هدايا تم تسليمها (${done.length})</summary>`;
+            done.forEach(el => d.appendChild(el));
+            box.appendChild(d);
+        }
         function renderCustomerPortal() {
             const logged = !!state.userProfile;
             document.getElementById('customer-auth-view').classList.toggle('hidden', logged);
@@ -2927,6 +2975,7 @@
                         ${cl.phone || addr ? `<div class="text-[11px] text-nl-stone">${cl.phone ? `<span dir="ltr" class="font-mono">${escapeHtml((cl.phoneCode || '') + cl.phone)}</span>` : ''}${cl.phone && addr ? ' • ' : ''}${escapeHtml(addr)}</div>` : ''}
                     </div>`;
                 }).join('') : '<p class="text-xs text-nl-stone text-center py-4">لا توجد طلبات هدايا حالياً.</p>';
+                foldDelivered('customer-claims-list', myClaims);
             }
 
             document.getElementById('prof-name').value = c.name || '';
@@ -3213,18 +3262,18 @@
             saveLocal(); renderAdminLoyalty();
             if (isCloudMode && db) cloudWrite(setDoc(publicDoc('usersPublic', id), { resetAt }, { merge: true }), 'تصفير العداد');
         };
-        window.fillDelCountry = function () {
-            const el = document.getElementById('del-country'), cur = el.value;
-            el.innerHTML = '<option value="">اختر</option>' + Object.keys(DEFAULT_COUNTRIES).filter(k => k !== 'JO').map(k => `<option value="${escapeHtml(k)}">${escapeHtml(DEFAULT_COUNTRIES[k].name)}${state.settings.countries[k]?.removed ? ' (محذوفة)' : ''}</option>`).join('');
-            el.value = cur;
-        };
-        window.setCountryRemoved = async function (removed) {
-            const code = document.getElementById('del-country').value;
-            if (!code) { window.showToast('اختر دولة أولاً', 'warn'); return; }
-            if (removed && !confirm(`حذف ${DEFAULT_COUNTRIES[code].name}؟`)) return;
+        function drawCountryChips() {
+            const box = document.getElementById('country-chips'); if (!box) return;
+            box.innerHTML = Object.keys(DEFAULT_COUNTRIES).filter(k => k !== 'JO').map(k => {
+                const gone = !!state.settings.countries[k]?.removed;
+                return `<button type="button" onclick="setCountryRemoved('${escJsAttr(k)}', ${!gone})" class="border rounded-full px-3 py-1.5 font-bold ${gone ? 'opacity-60' : 'text-red-600'}">${gone ? '↩ استرجاع' : '✕ حذف'} ${escapeHtml(DEFAULT_COUNTRIES[k].name)}</button>`;
+            }).join('');
+        }
+        window.setCountryRemoved = async function (code, removed) {
+                        if (removed && !confirm(`حذف ${DEFAULT_COUNTRIES[code].name}؟`)) return;
             state.settings.countries[code].removed = removed;
             state.settings.countries[code].enabled = !removed;
-            ensureValidActiveCountry(); saveLocal(); renderAll(); loadAdminSettingsForm(); window.fillDelCountry();
+            ensureValidActiveCountry(); saveLocal(); renderAll(); loadAdminSettingsForm();
             if (isCloudMode && db) await cloudWrite(setDoc(publicDoc('settings', 'store'), { countries: { [code]: { removed, enabled: !removed } } }, { merge: true }), 'حذف الدولة');
             window.showToast(removed ? 'تم حذف الدولة' : 'تم استرجاع الدولة');
         };
@@ -3739,6 +3788,7 @@
                     </div>
                 </div>`;
             }).join('') : '<p class="text-xs text-nl-stone bg-white border rounded-2xl p-4 text-center">لا توجد طلبات استلام هدايا حالياً.</p>';
+            foldDelivered('admin-claims-list', state.loyaltyClaims);
 
             const custMap = new Map();
             state.customers.forEach(c => custMap.set(c.id, { ...c }));
@@ -3753,7 +3803,7 @@
                 return `<tr>
                     <td class="p-3 font-bold">${escapeHtml(c.name || 'عميل')}</td>
                     <td class="p-3" dir="ltr">${escapeHtml(c.email || c.phone || '—')}</td>
-                    <td class="p-3 font-bold">${comp}</td>
+                    <td class="p-3 font-bold">${giftProgress(c)}<div class="text-[10px] font-normal text-nl-stone">الإجمالي منذ البداية: ${comp}</div></td>
                     <td class="p-3">${Math.min(target, giftProgress(c))} / ${target}<button type="button" onclick="resetCustomerGift('${escJsAttr(c.id)}')" class="block border rounded-full px-2 font-bold">تصفير</button></td>
                     <td class="p-3">${Number(c.claimedGifts || 0)}</td>
                     <td class="p-3 space-x-1 space-x-reverse"><button type="button" onclick="adjustCustomerOrders('${escJsAttr(c.id)}', 1)" class="px-2 py-0.5 border rounded font-bold">+</button><button type="button" onclick="adjustCustomerOrders('${escJsAttr(c.id)}', -1)" class="px-2 py-0.5 border rounded font-bold">-</button></td>
@@ -3763,6 +3813,7 @@
 
         // TAB 5: SETTINGS & HOME IMAGES
         function loadAdminSettingsForm() {
+            drawCountryChips();
             document.getElementById('set-brand-name').value = state.settings.brandName || 'Nilufer';
             document.getElementById('set-tagline').value = state.settings.tagline || 'nilufercos.com';
             document.getElementById('set-loyalty-target').value = state.settings.loyaltyTarget || 10;
@@ -4131,6 +4182,28 @@
         };
 
         initApp();
+
+        // أصوات بسيطة بدون ملفات
+        let audioCtx = null;
+        document.addEventListener('pointerdown', () => {
+            try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {}
+        });
+        function playSound(notes) {
+            if (!audioCtx) return;
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), t = audioCtx.currentTime + i * 0.11;
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.15, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+                osc.connect(gain).connect(audioCtx.destination);
+                osc.start(t); osc.stop(t + 0.2);
+            });
+        }
+        const baseToast = window.showToast;
+        window.showToast = function (msg, type = 'ok') {
+            baseToast(msg, type);
+            playSound(type === 'error' || type === 'warn' ? [220] : [660, 880]);
+        };
     </script>
 </body>
 </html>
