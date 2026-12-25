@@ -2444,38 +2444,60 @@
                 <div class="flex justify-between border-t pt-1 font-extrabold text-nl-roseDark"><span>المبلغ المطلوب:</span><span>${formatMoney(total, code)}</span></div>`;
         }
 
+        // صور المنتجات والهدايا الخاصة بالطلب
+        function orderPictures(o) {
+            const items = (o.items || []).map(i => ({ name: `${i.name} × ${i.qty}`, image: i.image || state.products.find(p => p.id === i.productId)?.images?.[0] || '' }));
+            const gifts = [];
+            if (o.giftName) gifts.push({ name: o.giftName, image: state.gifts.find(g => g.id === o.giftId)?.image || '' });
+            state.loyaltyClaims.filter(x => x.orderId === o.id && x.status !== 'مرفوض')
+                .forEach(x => gifts.push({ name: x.giftName, image: x.giftImage || state.gifts.find(g => g.id === x.giftId)?.image || '' }));
+            return { items, gifts };
+        }
         function buildOrderEmailText(o) {
             const c = getCountryCfg(o.country);
-            const itemsLines = (o.items || []).map(i => `- ${i.name} × ${i.qty} (${i.priceJOD} د.أ)${i.details ? ` — ${i.details}` : ''}`).join('\n');
+            const { gifts } = orderPictures(o);
             const sub = (o.items || []).reduce((s, i) => s + Number(i.priceJOD || 0) * Number(i.qty || 1), 0);
-            const codFee = Number(o.codFeeJOD || 0);
-            const lines = [
-                `طلب جديد من متجر ${cleanBrandName(state.settings.brandName)}`,
+            const codFee = Number(o.codFeeJOD || 0), ship = Number(o.shippingJOD || 0);
+            const line = '━━━━━━━━━━━━';
+            return [
+                `🛍️ طلب جديد من متجر ${cleanBrandName(state.settings.brandName)}`,
                 `رقم الطلب: #${o.id}`,
-                `التاريخ: ${o.date || ''}`,
-                `الحالة: ${o.status || 'قيد المراجعة'}`,
-                ``,
-                `بيانات العميل:`,
+                `التاريخ: ${o.date || ''}  |  الحالة: ${o.status || 'قيد المراجعة'}`,
+                line,
+                `👤 الزبون`,
                 `الاسم: ${o.name || ''}`,
                 `الهاتف: ${(o.phoneCode || '') + (o.phone || '')}`,
-                o.userEmail ? `البريد الإلكتروني: ${o.userEmail}` : '',
+                o.userEmail ? `البريد: ${o.userEmail}` : '',
                 `العنوان: ${c.name} - ${o.gov || ''} - ${o.area || ''}${o.addr2 ? ` (${o.addr2})` : ''}`,
-                ``,
-                `المنتجات:`,
-                itemsLines,
-                ``,
-                `طريقة الدفع: ${o.paymentMethod || ''}`,
-                ...(o.giftName ? [`هدية مع الطلب: ${o.giftName}`] : []),
-                o.txRef ? `رقم مرجع التحويل: ${o.txRef}` : '',
-                (o.paymentProofImage || o.hasPaymentProof) ? `صورة التحويل: مرفقة داخل لوحة الإدارة (قسم الطلبات)` : '',
-                `المجموع الفرعي: ${formatMoney(sub, o.country)}`,
-                `التوصيل: ${formatMoney(o.shippingJOD || 0, o.country)}`,
-                codFee > 0 ? `رسوم الدفع عند الاستلام: +${codFee} د.أ` : '',
+                line,
+                `📦 المنتجات`,
+                ...(o.items || []).map((i, n) => `${n + 1}) ${i.name}\n    الكمية: ${i.qty}  |  سعر القطعة: ${i.priceJOD} د.أ${i.details ? `\n    تفاصيل: ${i.details}` : ''}`),
+                ...(gifts.length ? [line, ...gifts.map(g => `🎁 هدية مع الطلب: ${g.name}`)] : []),
+                line,
+                `💰 الحساب`,
+                `المجموع: ${formatMoney(sub, o.country)}`,
+                `التوصيل: ${ship ? formatMoney(ship, o.country) : 'مجاني'}`,
+                codFee > 0 ? `رسوم الدفع عند الاستلام: ${codFee} د.أ` : '',
                 `الإجمالي المطلوب: ${formatMoney(o.totalJOD, o.country)}`,
-                o.notes ? `ملاحظات: ${o.notes}` : ''
-            ].filter(Boolean);
-            return lines.join('\n');
+                `طريقة الدفع: ${o.paymentMethod || ''}`,
+                o.txRef ? `رقم مرجع التحويل: ${o.txRef}` : '',
+                (o.paymentProofImage || o.hasPaymentProof) ? `صورة التحويل: موجودة بلوحة الإدارة` : '',
+                o.notes ? `📝 ملاحظات الزبون: ${o.notes}` : ''
+            ].filter(Boolean).join('\n');
         }
+        // مشاركة الرسالة والصور مع تطبيق Gmail
+        window.shareOrderWithImages = async function (id) {
+            const o = state.orders.find(x => x.id === id); if (!o) return;
+            const { items, gifts } = orderPictures(o);
+            const files = [];
+            [...items.map((p, n) => [p, `item-${n + 1}`]), ...gifts.map((p, n) => [p, `gift-${n + 1}`])].forEach(([p, fileName]) => {
+                const m = /^data:(image\/(png|jpeg|webp));base64,(.+)$/.exec(p.image || '');
+                if (m) files.push(new File([Uint8Array.from(atob(m[3]), ch => ch.charCodeAt(0))], `${fileName}.${m[2]}`, { type: m[1] }));
+            });
+            const data = { title: `طلب #${o.id} — ${o.name}`, text: buildOrderEmailText(o), files };
+            if (!files.length || !navigator.canShare?.(data)) { window.showToast('مشاركة الصور غير مدعومة هنا، افتح الموقع من Chrome', 'warn'); return; }
+            try { await navigator.share(data); } catch (e) {}
+        };
         function buildGmailComposeUrl(to, subject, body) {
             return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to || '')}&su=${encodeURIComponent(subject || '')}&body=${encodeURIComponent(body || '')}`;
         }
@@ -2494,6 +2516,7 @@
                 <div class="bg-nl-cream border border-nl-border rounded-2xl p-3 text-[11px] sm:text-xs font-sans whitespace-pre-line leading-relaxed max-h-56 overflow-y-auto">${escapeHtml(bodyTxt)}</div>
                 <div class="grid sm:grid-cols-2 gap-2">
                     <a href="${escapeHtml(storeGmailUrl)}" target="_blank" rel="noopener" class="text-center bg-nl-charcoal hover:bg-nl-rose text-white font-bold py-2.5 px-4 rounded-full transition text-xs">📧 فتح في Gmail (بريد المتجر)</a>
+                    ${isAdminCtx ? `<button type="button" onclick="shareOrderWithImages('${escJsAttr(order.id)}')" class="bg-nl-rose text-white font-bold py-2.5 px-4 rounded-full">📤 إرسال عبر Gmail مع الصور</button>` : ''}
                     <button type="button" onclick="copyTextSafe(window._lastGmailText || '', 'تفاصيل الطلب')" class="bg-white border border-nl-border hover:bg-nl-cream text-nl-charcoal font-bold py-2.5 px-4 rounded-full text-xs">📋 نسخ نص الطلب</button>
                     ${custGmailUrl ? `<a href="${escapeHtml(custGmailUrl)}" target="_blank" rel="noopener" class="text-center bg-white border border-nl-rose/40 text-nl-roseDark hover:bg-nl-roseSoft font-bold py-2.5 px-4 rounded-full transition text-xs">✉️ مراسلة بريد العميل</a>` : ''}
                     <button type="button" onclick="openOrderImagesModal('${escJsAttr(order.id)}')" class="bg-nl-goldSoft border border-nl-gold/50 text-nl-charcoal hover:opacity-90 font-bold py-2.5 px-4 rounded-full text-xs">🖼 عرض صور الطلب والإيصال</button>
@@ -2514,7 +2537,7 @@
             fetch(state.settings.gmailWebhookUrl, {
                 method: 'POST', mode: 'no-cors',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ ...webhookPayload, storeGmail: state.settings.storeGmail })
+                body: JSON.stringify({ ...webhookPayload, storeGmail: state.settings.storeGmail, emailText: buildOrderEmailText(webhookPayload), pictures: orderPictures(webhookPayload) })
             }).then(() => window.showToast('تم إرسال الطلب إلى Apps Script بالخلفية')).catch(() => window.showToast('تعذر الاتصال برابط Apps Script', 'error'));
         };
         window.openOrderImagesModal = function (id, onlyImages) {
@@ -2582,6 +2605,7 @@
                     <div class="space-y-2">${itemsHtml || '<p class="text-xs text-nl-stone">لا توجد منتجات.</p>'}</div>
                 </div>
                 ${proofHtml}`;
+            document.getElementById('order-images-body').insertAdjacentHTML('beforeend', orderPictures(o).gifts.map(g => `<div class="border-2 border-emerald-300 rounded-2xl p-2 text-center space-y-1"><div class="font-extrabold text-emerald-700 text-xs">🎁 هدية مع الطلب: ${escapeHtml(g.name)}</div><div class="w-32 h-32 mx-auto rounded-xl overflow-hidden">${renderMedia(g.image || 'svg:giftbox', g.name)}</div></div>`).join(''));
             if (onlyImages || !isAdminLoggedIn) document.getElementById('order-images-body').firstElementChild.remove();
             document.getElementById('order-images-modal').classList.remove('hidden');
         };
@@ -2700,12 +2724,12 @@
                 }
                 if (state.settings.gmailWebhookUrl) {
                     const ac = new AbortController();
-                    setTimeout(() => ac.abort(), 4000);
+                    setTimeout(() => ac.abort(), 30000);
                     const { paymentProofImage, ...webhookPayload } = cleanOrder;
                     fetch(state.settings.gmailWebhookUrl, {
                         method: 'POST', mode: 'no-cors', signal: ac.signal,
                         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({ ...webhookPayload, storeGmail: state.settings.storeGmail })
+                        body: JSON.stringify({ ...webhookPayload, storeGmail: state.settings.storeGmail, emailText: buildOrderEmailText(webhookPayload), pictures: orderPictures(webhookPayload) })
                     }).catch(() => {});
                 }
 
@@ -3055,7 +3079,7 @@
             document.getElementById('cust-welcome-name').textContent = c.name || c.email;
             document.getElementById('cust-welcome-meta').textContent = c.email;
             document.getElementById('loyalty-progress-bar').style.width = `${pct}%`;
-            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 14`;
+            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 15`;
 
             const badge = document.getElementById('loyalty-unlocked-badge');
             badge.classList.toggle('hidden', availableGifts <= 0);
