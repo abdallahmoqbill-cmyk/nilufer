@@ -2967,7 +2967,7 @@
             document.getElementById('cust-welcome-name').textContent = c.name || c.email;
             document.getElementById('cust-welcome-meta').textContent = c.email;
             document.getElementById('loyalty-progress-bar').style.width = `${pct}%`;
-            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية`;
+            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 10`;
 
             const badge = document.getElementById('loyalty-unlocked-badge');
             badge.classList.toggle('hidden', availableGifts <= 0);
@@ -3844,7 +3844,7 @@
                 return `<tr>
                     <td class="p-3 font-bold">${escapeHtml(c.name || 'عميل')}</td>
                     <td class="p-3" dir="ltr">${escapeHtml(c.email || c.phone || '—')}</td>
-                    <td class="p-3 font-bold">${comp}</td>
+                    <td class="p-3 font-bold">${giftProgress(c)}</td>
                     <td class="p-3">${Math.min(target, giftProgress(c))} / ${target}<button type="button" onclick="resetCustomerGift('${escJsAttr(c.id)}')" class="block border rounded-full px-2 font-bold">تصفير</button></td>
                     <td class="p-3">${Number(c.claimedGifts || 0)}</td>
                     <td class="p-3 space-x-1 space-x-reverse"><button type="button" onclick="adjustCustomerOrders('${escJsAttr(c.id)}', 1)" class="px-2 py-0.5 border rounded font-bold">+</button><button type="button" onclick="adjustCustomerOrders('${escJsAttr(c.id)}', -1)" class="px-2 py-0.5 border rounded font-bold">-</button></td>
