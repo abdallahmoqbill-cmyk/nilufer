@@ -1314,11 +1314,55 @@
             const cust = isAdminLoggedIn ? state.customers.find(x => x.id === c.id) : null;
             return Number((cust || (state.userProfile?.id === c.id ? state.userProfile : c)).loyaltyAdjust || 0);
         }
+        const sendingClaims = new Set();
+        async function sendClaim(claimDoc) {
+            if (!isCloudMode || !db || sendingClaims.has(claimDoc.id)) return;
+            sendingClaims.add(claimDoc.id);
+            const uid = claimDoc.userId;
+            try {
+                await setDoc(publicDoc('loyaltyClaims', claimDoc.id), claimDoc);
+                localStorage.removeItem('nl_claim_pending_' + uid);
+                cloudWrite(setDoc(publicDoc('usersPublic', uid), { lastClaim: { at: claimDoc.createdAtMs, ids: claimDoc.orderIds, adj: claimDoc.adjAt } }, { merge: true }), 'رصيد الولاء', true);
+                if (state.settings.gmailWebhookUrl) {
+                    const { giftImage, ...whClaim } = claimDoc;
+                    fetch(state.settings.gmailWebhookUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...whClaim, type: 'gift_claim', storeGmail: state.settings.storeGmail }) }).catch(() => {});
+                }
+            } catch (err) {
+                // الطلب رُفض: نرجع النقاط ونعرض السبب
+                localStorage.removeItem('nl_claim_pending_' + uid);
+                localStorage.removeItem('nl_claim_mark_' + uid);
+                state.loyaltyClaims = state.loyaltyClaims.filter(x => x.id !== claimDoc.id);
+                if (state.userProfile?.id === uid) { delete state.userProfile.lastClaim; saveProfileLocal(state.userProfile); }
+                saveLocal(); renderCustomerPortal();
+                alert(`لم يصل طلب الهدية للإدارة (${err?.code || err?.message}). نقاطك رجعت.`);
+            } finally { sendingClaims.delete(claimDoc.id); }
+        }
+        function retryClaim(c) {
+            try {
+                const p = JSON.parse(localStorage.getItem('nl_claim_pending_' + c.id) || 'null');
+                if (p && state.claimsLoaded && !state.loyaltyClaims.some(x => x.id === p.id)) sendClaim(p);
+            } catch (e) {}
+        }
+        // نغمة الهدية كملف صوتي صغير
+        const fanfare = new Audio((() => {
+            const rate = 8000, notes = [523, 659, 784, 1047, 1319], len = rate * 0.14 | 0, n = len * notes.length;
+            const bytes = new Uint8Array(44 + n), v = new DataView(bytes.buffer);
+            const text = (o, t) => [...t].forEach((ch, i) => bytes[o + i] = ch.charCodeAt(0));
+            text(0, 'RIFF'); v.setUint32(4, 36 + n, true); text(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+            v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate, true);
+            v.setUint16(32, 1, true); v.setUint16(34, 8, true); text(36, 'data'); v.setUint32(40, n, true);
+            for (let i = 0; i < n; i++) bytes[44 + i] = 128 + Math.round(100 * Math.sin(2 * Math.PI * notes[i / len | 0] * i / rate) * (1 - (i % len) / len));
+            return 'data:audio/wav;base64,' + btoa(String.fromCharCode(...bytes));
+        })());
         function freshOrders(c) {
             const marks = state.claimsLoaded
                 ? state.loyaltyClaims.filter(x => x.userId === c.id && x.status !== 'مرفوض').map(x => ({ at: x.createdAtMs || 0, ids: x.orderIds, adj: x.adjAt }))
                 : (c.lastClaim ? [c.lastClaim] : []);
             if (c.resetMark) marks.push(c.resetMark);
+            try {
+                const local = JSON.parse(localStorage.getItem('nl_claim_mark_' + c.id) || 'null');
+                if (local && !state.loyaltyClaims.some(x => x.id === local.claimId && x.status === 'مرفوض')) marks.push(local);
+            } catch (e) {}
             const used = new Set(marks.flatMap(m => m.ids || []));
             // الطلبات القديمة (بدون قائمة): كل ما قبل وقت الطلب يُعتبر مستخدماً
             const cutoff = Math.max(0, ...marks.filter(m => !m.ids).map(m => m.at));
@@ -2889,25 +2933,23 @@
                     .flatMap(o => (o.items || []).map(i => ({ productId: i.productId, name: i.name, qty: i.qty })))
             };
                 if (!isCloudMode || !db) { window.showToast('لا يوجد اتصال، لم يُرسل طلب الهدية. حاول مرة أخرى.', 'error'); return; }
-                const cRes = await cloudWrite(setDoc(publicDoc('loyaltyClaims', claimDoc.id), claimDoc), 'طلب هدية');
-                if (!cRes.ok) return;
-                cloudWrite(setDoc(publicDoc('usersPublic', state.userProfile.id), { claimedGifts: claimed + 1, lastClaim: { at: claimDoc.createdAtMs, ids: claimDoc.orderIds, adj: claimDoc.adjAt } }, { merge: true }), 'رصيد الولاء', true);
-                if (state.settings.gmailWebhookUrl) {
-                    const { giftImage, ...whClaim } = claimDoc;
-                    fetch(state.settings.gmailWebhookUrl, {
-                        method: 'POST', mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({ ...whClaim, type: 'gift_claim', storeGmail: state.settings.storeGmail })
-                    }).catch(() => {});
-                }
-                if (!state.loyaltyClaims.some(x => x.id === claimDoc.id)) state.loyaltyClaims.unshift(claimDoc);
+                // 1) نصفّر العداد ونشغّل الصوت فوراً بدون انتظار السحابة
+                const uid = state.userProfile.id;
+                const mark = { at: claimDoc.createdAtMs, ids: claimDoc.orderIds, adj: claimDoc.adjAt, claimId: claimDoc.id };
+                try {
+                    localStorage.setItem('nl_claim_mark_' + uid, JSON.stringify(mark));
+                    localStorage.setItem('nl_claim_pending_' + uid, JSON.stringify(claimDoc));
+                } catch (e) {}
                 state.userProfile.claimedGifts = claimed + 1;
-                state.userProfile.lastClaim = { at: claimDoc.createdAtMs, ids: claimDoc.orderIds, adj: claimDoc.adjAt };
+                state.userProfile.lastClaim = mark;
                 saveProfileLocal(state.userProfile);
+                state.loyaltyClaims.unshift(claimDoc);
+                fanfare.play().catch(() => {});
                 window.closeGiftClaimModal();
-                playSound([523, 659, 784, 1047, 1319]);
                 window.showToast(`تم تسجيل طلب استلام هدية "${gift.name}" مع بيانات التوصيل بنجاح`);
                 renderCustomerPortal();
+                // 2) الإرسال للإدارة بالخلفية
+                sendClaim(claimDoc);
             } finally {
                 btn.disabled = false; btn.textContent = 'تأكيد وطلب الهدية مجاناً';
             }
@@ -2958,6 +3000,7 @@
             if (!logged) return;
             const c = state.userProfile;
             const target = Math.max(1, Number(state.settings.loyaltyTarget || 10));
+            retryClaim(c);
             const comp = getCustomerCompletedCount(c.id);
             const claimed = usedGifts(c);
                         const availableGifts = Math.floor(giftProgress(c) / target);
@@ -2967,7 +3010,7 @@
             document.getElementById('cust-welcome-name').textContent = c.name || c.email;
             document.getElementById('cust-welcome-meta').textContent = c.email;
             document.getElementById('loyalty-progress-bar').style.width = `${pct}%`;
-            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 10`;
+            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 11`;
 
             const badge = document.getElementById('loyalty-unlocked-badge');
             badge.classList.toggle('hidden', availableGifts <= 0);
