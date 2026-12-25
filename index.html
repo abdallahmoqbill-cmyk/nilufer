@@ -380,7 +380,6 @@
             <div id="admin-panel-products" class="hidden space-y-5">
                 <div class="bg-white border border-nl-border rounded-2xl p-4 space-y-3 shadow-soft">
                     <h3 class="font-extrabold text-sm text-nl-charcoal">إدارة الأقسام (يمكنك إضافة أو حذف أقسام جديدة)</h3>
-<button type="button" onclick="resetCategories()" class="border border-red-300 text-red-600 rounded-full px-4 py-2 text-xs font-bold">↺ إعادة الأقسام من الصفر</button>
                     <div class="flex flex-wrap gap-2">
                         <input id="new-cat-name" type="text" placeholder="اسم القسم الجديد (مثال: عطور شعر، هدايا...)" class="flex-1 min-w-[200px] border border-nl-border rounded-xl px-3 py-2 text-xs bg-nl-cream">
                         <button type="button" onclick="addCustomCategory()" class="bg-nl-charcoal hover:bg-nl-rose text-white text-xs font-bold px-5 py-2 rounded-xl">+ إضافة قسم</button>
@@ -466,6 +465,12 @@
 
             <!-- TAB 5: SETTINGS, IBAN/CLIQ (TEMU STYLE) & HOME IMAGES -->
             <div id="admin-panel-settings" class="hidden">
+<div class="max-w-4xl mb-4 space-y-3 text-xs">
+    <div class="border rounded-2xl p-3 flex flex-wrap gap-2 items-center"><b>حذف دولة</b><select id="del-country" onfocus="fillDelCountry()" class="border rounded-xl px-3 py-2"><option value="">اختر</option></select>
+        <button type="button" onclick="setCountryRemoved(true)" class="border rounded-full px-4 py-2 font-bold text-red-600">حذف</button><button type="button" onclick="setCountryRemoved(false)" class="border rounded-full px-4 py-2 font-bold">استرجاع</button></div>
+    <details class="border border-red-300 rounded-2xl p-3"><summary class="font-bold text-red-600">⚠️ منطقة الخطر: إعادة من الصفر</summary>
+        <div class="flex flex-wrap gap-2 pt-3"><button type="button" onclick="secureReset('products')" class="border rounded-full px-4 py-2 font-bold">المنتجات والأقسام</button><button type="button" onclick="secureReset('customers')" class="border rounded-full px-4 py-2 font-bold">العملاء والخصومات</button><button type="button" onclick="secureReset('loyalty')" class="border rounded-full px-4 py-2 font-bold">الولاء والهدايا</button></div></details>
+</div>
                 <form id="admin-settings-form" onsubmit="saveAdminSettings(event)" novalidate class="bg-white border border-nl-border rounded-3xl p-5 sm:p-6 shadow-soft space-y-6 max-w-4xl">
                     <div class="space-y-3">
                         <h3 class="text-base font-extrabold text-nl-charcoal border-b border-nl-border pb-2">هوية المتجر والشعار</h3>
@@ -754,7 +759,7 @@
                 <div id="card-details-box" class="hidden bg-nl-roseSoft/50 border border-nl-rose/30 rounded-2xl p-4 text-xs space-y-1">
                     <div class="font-bold">بعد إرسال الطلب يظهر زر «ادفعي الآن» وينقلك إلى صفحة دفع آمنة لإدخال بيانات البطاقة.</div>
                 </div>
-                    <div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 توصيل مجاني للطلبات فوق 50 د.أ</div>
+                    <div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 توصيل مجاني للطلبات من 50 د.أ وأكثر</div>
 <textarea id="co-notes" rows="2" placeholder="ملاحظات إضافية (اختياري)..." class="w-full border border-nl-border rounded-xl px-3.5 py-2 text-xs"></textarea>
                 <div id="co-summary-box" class="bg-nl-cream rounded-2xl p-3.5 border border-nl-border space-y-1.5 text-xs"></div>
                 <button type="submit" id="btn-submit-order" class="w-full bg-nl-rose hover:bg-nl-roseDark text-white font-extrabold text-base py-3.5 rounded-2xl shadow-luxe">إرسال الطلب</button>
@@ -1140,7 +1145,7 @@
             if (raw.includes('@') && raw.includes('.')) return `mailto:${raw}`;
             return `https://instagram.com/${raw.replace(/^@/, '')}`;
         }
-        function shipFee(c, sub) { return sub > 50 ? 0 : c.shippingJOD; }
+        function shipFee(c, sub) { return Math.round(sub * 100) / 100 >= 50 ? 0 : c.shippingJOD; }
         function getFinalPriceJod(p) {
             const pct = Number(p?.discountPercent || 0);
             if (pct <= 0) return Number(p?.basePriceJod || 0);
@@ -1181,6 +1186,7 @@
                 const fullGovs = [...baseGovs, ...customGovs];
                 merged[code].currency = DEFAULT_COUNTRIES[code].currency;
                 merged[code].customGovs = customGovs;
+                merged[code].removed = code !== 'JO' && !!raw?.removed;
                 merged[code].govs = fullGovs;
                 merged[code].enabled = raw && raw.enabled !== undefined ? !!raw.enabled : true;
                 if (raw && Array.isArray(raw.enabledGovs)) {
@@ -1209,7 +1215,7 @@
             return all.filter(g => c.enabledGovs.includes(g));
         }
         function getEnabledCountryCodes() {
-            const codes = Object.keys(DEFAULT_COUNTRIES).filter(code => state.settings.countries?.[code]?.enabled !== false);
+            const codes = Object.keys(DEFAULT_COUNTRIES).filter(code => !state.settings.countries?.[code]?.removed && state.settings.countries?.[code]?.enabled !== false);
             return codes.length ? codes : ['JO'];
         }
         function getEnabledCountries() {
@@ -1296,7 +1302,8 @@
         function usedGifts(c) {
             return state.claimsLoaded ? state.loyaltyClaims.filter(x => x.userId === c.id && x.status !== 'مرفوض').length : Number(c.claimedGifts || 0);
         }
-        function giftBase(c) {
+        function giftBase(c) { return Math.max(rawGiftBase(c), Number(c.resetAt || 0)); }
+        function rawGiftBase(c) {
             const target = Math.max(1, Number(state.settings.loyaltyTarget || 10));
             if (!state.claimsLoaded) return Math.max(Number(c.giftBase || 0), usedGifts(c) * target);
             const mine = state.loyaltyClaims.filter(x => x.userId === c.id && x.status !== 'مرفوض');
@@ -1690,6 +1697,7 @@
                 }, err => handleSnapshotError('الطلبات', err)));
 
                 privateUnsubs.push(onSnapshot(publicCol('loyaltyClaims'), snap => {
+                    if (!snap.metadata.fromCache) state.claimsLoaded = true;
                     if (snap.empty && snap.metadata.fromCache) return;
                     state.loyaltyClaims = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
                     saveLocal();
@@ -2118,9 +2126,9 @@
                 }).join('');
                 const c = getCountryCfg();
                 footer.innerHTML = `
-<div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 توصيل مجاني للطلبات فوق 50 د.أ</div>
+<div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 توصيل مجاني للطلبات من 50 د.أ وأكثر</div>
                     <div class="flex justify-between text-xs text-nl-stone"><span>المجموع الفرعي:</span><span>${formatMoney(sub)}</span></div>
-                    <div class="flex justify-between text-xs text-nl-stone"><span>التوصيل (${c.name}):</span><span>${sub > 50 ? 'مجاني' : formatShipping(c.code)}</span></div>
+                    <div class="flex justify-between text-xs text-nl-stone"><span>التوصيل (${c.name}):</span><span>${Math.round(sub * 100) / 100 >= 50 ? 'مجاني' : formatShipping(c.code)}</span></div>
                     <div class="text-[10px] text-nl-stone/90 bg-white border border-nl-border rounded-lg px-2.5 py-1">ملاحظة: يُضاف +${COD_FEE_JOD} د.أ عند اختيار الدفع عند الاستلام.</div>
                     <div class="flex justify-between font-extrabold pt-1 border-t"><span>الإجمالي مع التوصيل:</span><span class="text-nl-roseDark">${formatMoney(sub + shipFee(c, sub))}</span></div>
                     <button type="button" onclick="closeCartDrawer(); openCheckoutModal();" class="w-full bg-nl-rose hover:bg-nl-roseDark text-white font-extrabold py-3 rounded-full">متابعة للدفع</button>`;
@@ -2376,7 +2384,7 @@
                 body: JSON.stringify({ ...webhookPayload, storeGmail: state.settings.storeGmail })
             }).then(() => window.showToast('تم إرسال الطلب إلى Apps Script بالخلفية')).catch(() => window.showToast('تعذر الاتصال برابط Apps Script', 'error'));
         };
-        window.openOrderImagesModal = function (id) {
+        window.openOrderImagesModal = function (id, onlyImages) {
             const o = state.orders.find(x => x.id === id);
             if (!o) return;
             const c = getCountryCfg(o.country);
@@ -2441,6 +2449,7 @@
                     <div class="space-y-2">${itemsHtml || '<p class="text-xs text-nl-stone">لا توجد منتجات.</p>'}</div>
                 </div>
                 ${proofHtml}`;
+            if (onlyImages || !isAdminLoggedIn) document.getElementById('order-images-body').firstElementChild.remove();
             document.getElementById('order-images-modal').classList.remove('hidden');
         };
         window.closeOrderImagesModal = function () { document.getElementById('order-images-modal').classList.add('hidden'); };
@@ -2573,15 +2582,12 @@
                     <div class="p-4 bg-emerald-50 text-emerald-800 rounded-2xl font-bold text-center space-y-1">
                         <div>✓ تم تسجيل طلبك بنجاح برقم #${escapeHtml(orderId)}</div>
                         <div class="text-xs font-normal">المبلغ الإجمالي: ${formatMoney(orderDoc.totalJOD, orderDoc.country)} • ${escapeHtml(orderDoc.paymentMethod)}${codFeeJOD > 0 ? ` (يتضمن +${codFeeJOD} د.أ رسوم استلام)` : ''}</div>
-                        ${cloudNote}
+                        ${cloudNote.includes('emerald') ? '' : cloudNote}
                     </div>
                     ${orderDoc.paymentMethod.includes('بطاقة') && /^https:/i.test(state.settings.paymentUrl || '') ? `<a href="${escapeHtml(state.settings.paymentUrl)}" target="_blank" rel="noopener" class="block text-center bg-nl-rose text-white font-extrabold py-3 rounded-full">ادفعي الآن</a><p class="text-center text-[11px]">اكتبي رقم الطلب #${escapeHtml(orderId)} والمبلغ في صفحة الدفع.</p>` : ''}`;
-                if (isAdminLoggedIn) openOrderGmailModalContent(orderDoc, 'تم استلام طلبك بنجاح', extraSuccess, false);
-                else {
-                    document.getElementById('gmail-modal-heading').textContent = 'تم استلام طلبك بنجاح';
-                    document.getElementById('gmail-modal-body').innerHTML = extraSuccess + `<button type="button" onclick="closeGmailModal(); openOrderImagesModal('${escJsAttr(orderId)}')" class="w-full border border-nl-border rounded-full py-3 font-bold">🖼 عرض الصور</button>`;
-                    document.getElementById('gmail-modal').classList.remove('hidden');
-                }
+                document.getElementById('gmail-modal-heading').textContent = 'تم استلام طلبك بنجاح';
+                document.getElementById('gmail-modal-body').innerHTML = extraSuccess + `<button type="button" onclick="closeGmailModal(); openOrderImagesModal('${escJsAttr(orderId)}', true)" class="w-full border border-nl-border rounded-full py-3 font-bold">🖼 عرض صور الطلب والإيصال</button>`;
+                document.getElementById('gmail-modal').classList.remove('hidden');
             } finally {
                 btn.disabled = false; btn.textContent = 'إرسال الطلب';
             }
@@ -2873,7 +2879,7 @@
             document.getElementById('cust-welcome-name').textContent = c.name || c.email;
             document.getElementById('cust-welcome-meta').textContent = c.email;
             document.getElementById('loyalty-progress-bar').style.width = `${pct}%`;
-            document.getElementById('loyalty-status-text').textContent = `لديك ${comp} طلب مكتمل (${filledStamps} من أصل ${target} نحو الهدية القادمة)`;
+            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية`;
 
             const badge = document.getElementById('loyalty-unlocked-badge');
             badge.classList.toggle('hidden', availableGifts <= 0);
@@ -3198,13 +3204,74 @@
             if (isCloudMode && db) cloudWrite(setDoc(publicDoc('settings', 'store'), { categories: state.settings.categories }, { merge: true }), 'إضافة قسم');
             renderAdminCats(); loadAdminSettingsForm(); renderStorefront(); window.showToast('تمت إضافة القسم الجديد');
         };
-        window.resetCategories = function () {
-            if (!confirm('سيتم حذف أقسامك الحالية وإرجاع الأقسام الأربعة الأصلية. المنتجات لا تُحذف. متابعة؟')) return;
-            state.settings.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
-            saveLocal();
-            if (isCloudMode && db) cloudWrite(setDoc(publicDoc('settings', 'store'), { categories: state.settings.categories }, { merge: true }), 'إعادة الأقسام');
-            renderAdminCats(); loadAdminSettingsForm(); renderStorefront();
-            window.showToast('تمت إعادة الأقسام');
+        window.resetCustomerGift = function (id) {
+            if (!confirm('تصفير عداد هذا العميل؟')) return;
+            const resetAt = getCustomerCompletedCount(id);
+            let cust = state.customers.find(x => x.id === id);
+            if (!cust) { cust = { id }; state.customers.push(cust); }
+            cust.resetAt = resetAt;
+            saveLocal(); renderAdminLoyalty();
+            if (isCloudMode && db) cloudWrite(setDoc(publicDoc('usersPublic', id), { resetAt }, { merge: true }), 'تصفير العداد');
+        };
+        window.fillDelCountry = function () {
+            const el = document.getElementById('del-country'), cur = el.value;
+            el.innerHTML = '<option value="">اختر</option>' + Object.keys(DEFAULT_COUNTRIES).filter(k => k !== 'JO').map(k => `<option value="${escapeHtml(k)}">${escapeHtml(DEFAULT_COUNTRIES[k].name)}${state.settings.countries[k]?.removed ? ' (محذوفة)' : ''}</option>`).join('');
+            el.value = cur;
+        };
+        window.setCountryRemoved = async function (removed) {
+            const code = document.getElementById('del-country').value;
+            if (!code) { window.showToast('اختر دولة أولاً', 'warn'); return; }
+            if (removed && !confirm(`حذف ${DEFAULT_COUNTRIES[code].name}؟`)) return;
+            state.settings.countries[code].removed = removed;
+            state.settings.countries[code].enabled = !removed;
+            ensureValidActiveCountry(); saveLocal(); renderAll(); loadAdminSettingsForm(); window.fillDelCountry();
+            if (isCloudMode && db) await cloudWrite(setDoc(publicDoc('settings', 'store'), { countries: { [code]: { removed, enabled: !removed } } }, { merge: true }), 'حذف الدولة');
+            window.showToast(removed ? 'تم حذف الدولة' : 'تم استرجاع الدولة');
+        };
+        window.secureReset = function (kind) {
+            if (!isAdminLoggedIn || !isCloudMode || !db) { window.showToast('سجّل دخول الإدارة وتأكد من الاتصال', 'error'); return; }
+            const titles = { products: 'كل المنتجات، وإرجاع الأقسام الأصلية', customers: 'سجلات العملاء، وإلغاء كل الخصومات', loyalty: 'كل الهدايا وطلباتها، وتصفير كل النقاط' };
+            const box = document.createElement('div');
+            box.className = 'fixed inset-0 z-[120] bg-black/70 flex items-center justify-center p-4';
+            box.innerHTML = `<div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-3 text-sm"><b class="text-red-600">سيتم حذف ${titles[kind]} نهائياً ولا يمكن التراجع.</b>
+                <input type="password" placeholder="كلمة مرور حساب الإدارة" class="w-full border rounded-xl px-3 py-2"><input type="text" placeholder="اكتب كلمة: حذف" class="w-full border rounded-xl px-3 py-2">
+                <div class="flex gap-2"><button type="button" class="flex-1 bg-red-600 text-white rounded-full py-2 font-bold">تأكيد الحذف</button><button type="button" class="flex-1 border rounded-full py-2">إلغاء</button></div></div>`;
+            document.body.appendChild(box);
+            const [pw, word] = box.querySelectorAll('input'), [ok, cancel] = box.querySelectorAll('button');
+            cancel.onclick = () => box.remove();
+            ok.onclick = async () => {
+                if (word.value.trim() !== 'حذف') { window.showToast('اكتب كلمة: حذف', 'warn'); return; }
+                ok.disabled = true;
+                try { await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(ADMIN_EMAIL, pw.value)); }
+                catch (e) { window.showToast('تعذر التحقق من كلمة المرور', 'error'); ok.disabled = false; return; }
+                cancel.disabled = true; ok.textContent = 'جاري الحذف...';
+                let failed = 0;
+                const run = async promise => { if (!(await cloudWrite(promise, 'إعادة من الصفر', true)).ok) failed++; };
+                const wipe = async (name, list) => { for (const x of list.slice()) await run(deleteDoc(publicDoc(name, x.id))); };
+                if (kind === 'products') {
+                    localStorage.removeItem('nl_pending_products');
+                    await wipe('products', state.products);
+                    state.settings.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+                    await run(setDoc(publicDoc('settings', 'store'), { categories: state.settings.categories }, { merge: true }));
+                    state.products = [];
+                } else if (kind === 'customers') {
+                    for (const p of state.products) { p.discountPercent = 0; p.discountEnd = ''; await run(setDoc(publicDoc('products', p.id), { discountPercent: 0, discountEnd: '' }, { merge: true })); }
+                    await wipe('usersPublic', state.customers);
+                    state.customers = [];
+                } else {
+                    await wipe('gifts', state.gifts); await wipe('loyaltyClaims', state.loyaltyClaims);
+                    state.gifts = []; state.loyaltyClaims = [];
+                    const ids = new Set([...state.customers.map(c => c.id), ...state.orders.map(o => o.userId).filter(Boolean)]);
+                    for (const id of ids) {
+                        const delivered = state.orders.filter(o => o.userId === id && o.status === 'تم التسليم').length;
+                        const zero = { completedOrders: 0, loyaltyAdjust: -delivered, claimedGifts: 0, giftBase: 0, resetAt: 0 };
+                        Object.assign(state.customers.find(c => c.id === id) || {}, zero);
+                        await run(setDoc(publicDoc('usersPublic', id), zero, { merge: true }));
+                    }
+                }
+                saveLocal(); renderAll(); renderAdminCats(); renderAdminLoyalty(); box.remove();
+                window.showToast(failed ? `تعذر تنفيذ ${failed} عملية، راجع قواعد Firestore` : 'تمت الإعادة من الصفر', failed ? 'error' : undefined);
+            };
         };
         window.deleteCategory = function (key) {
             if ((state.settings.categories || []).length <= 1) {
@@ -3687,7 +3754,7 @@
                     <td class="p-3 font-bold">${escapeHtml(c.name || 'عميل')}</td>
                     <td class="p-3" dir="ltr">${escapeHtml(c.email || c.phone || '—')}</td>
                     <td class="p-3 font-bold">${comp}</td>
-                    <td class="p-3">${comp % target} / ${target}</td>
+                    <td class="p-3">${Math.min(target, giftProgress(c))} / ${target}<button type="button" onclick="resetCustomerGift('${escJsAttr(c.id)}')" class="block border rounded-full px-2 font-bold">تصفير</button></td>
                     <td class="p-3">${Number(c.claimedGifts || 0)}</td>
                     <td class="p-3 space-x-1 space-x-reverse"><button type="button" onclick="adjustCustomerOrders('${escJsAttr(c.id)}', 1)" class="px-2 py-0.5 border rounded font-bold">+</button><button type="button" onclick="adjustCustomerOrders('${escJsAttr(c.id)}', -1)" class="px-2 py-0.5 border rounded font-bold">-</button></td>
                 </tr>`;
@@ -3795,13 +3862,13 @@
             const container = document.getElementById('settings-countries-shipping');
             if (!container) return;
             adminCustomGovsDraft = {};
-            container.innerHTML = Object.keys(DEFAULT_COUNTRIES).map(code => {
+            container.innerHTML = Object.keys(DEFAULT_COUNTRIES).filter(k => k).map(code => {
                 const c = state.settings.countries[code] || DEFAULT_COUNTRIES[code];
                 const isEn = c.enabled !== false;
                 const rateLabel = code === 'JO' ? 'سعر الصرف' : (code === 'SY' ? '1 JOD = SYP' : '1 JOD = ILS');
                 const rateVal = Math.round(Number(getCountryCfg(code).rate) * 100) / 100;
                 adminCustomGovsDraft[code] = Array.isArray(c.customGovs) ? c.customGovs.slice() : [];
-                return `<div class="bg-nl-cream/70 border border-nl-border rounded-2xl p-4 space-y-3" id="adm-country-card-${code}">
+                return `<div class="${state.settings.countries[code]?.removed ? 'hidden ' : ''}bg-nl-cream/70 border border-nl-border rounded-2xl p-4 space-y-3" id="adm-country-card-${code}">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <label class="inline-flex items-center gap-2.5 cursor-pointer">
                             <input id="set-enabled-${code}" type="checkbox" ${isEn ? 'checked' : ''} onchange="onAdminCountryToggle('${code}')" class="w-4 h-4 accent-nl-rose">
@@ -3937,7 +4004,7 @@
                 const rateRaw = String(document.getElementById(`set-rate-${c}`).value ?? '').replace(',', '.');
                 const shipVal = parseFloat(shipRaw);
                 const rateVal = parseFloat(rateRaw);
-                nextCountries[c].enabled = isEn;
+                nextCountries[c].enabled = isEn && !nextCountries[c].removed;
                 nextCountries[c].customGovs = customGovs;
                 nextCountries[c].govs = fullGovs;
                 nextCountries[c].enabledGovs = checkedGovs.filter(g => fullGovs.includes(g));
