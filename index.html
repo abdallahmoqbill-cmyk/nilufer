@@ -1309,18 +1309,31 @@
         function usedGifts(c) {
             return state.claimsLoaded ? state.loyaltyClaims.filter(x => x.userId === c.id && x.status !== 'مرفوض').length : Number(c.claimedGifts || 0);
         }
-        function giftBase(c) {
-            const base = Math.max(rawGiftBase(c), Number(c.resetAt || 0));
-            return base;
+        // العداد = الطلبات المسلّمة التي لم تُستخدم في هدية سابقة
+        function loyaltyAdj(c) {
+            const cust = isAdminLoggedIn ? state.customers.find(x => x.id === c.id) : null;
+            return Number((cust || (state.userProfile?.id === c.id ? state.userProfile : c)).loyaltyAdjust || 0);
         }
-        function rawGiftBase(c) {
-            const target = Math.max(1, Number(state.settings.loyaltyTarget || 10));
-            if (!state.claimsLoaded) return Math.max(Number(c.giftBase || 0), usedGifts(c) * target);
-            const mine = state.loyaltyClaims.filter(x => x.userId === c.id && x.status !== 'مرفوض');
-            const marked = mine.filter(x => x.atCount !== undefined).map(x => Number(x.atCount));
-            return marked.length ? Math.max(...marked) : mine.length * target;
+        function freshOrders(c) {
+            const marks = state.claimsLoaded
+                ? state.loyaltyClaims.filter(x => x.userId === c.id && x.status !== 'مرفوض').map(x => ({ at: x.createdAtMs || 0, ids: x.orderIds, adj: x.adjAt }))
+                : (c.lastClaim ? [c.lastClaim] : []);
+            if (c.resetMark) marks.push(c.resetMark);
+            const used = new Set(marks.flatMap(m => m.ids || []));
+            // الطلبات القديمة (بدون قائمة): كل ما قبل وقت الطلب يُعتبر مستخدماً
+            const cutoff = Math.max(0, ...marks.filter(m => !m.ids).map(m => m.at));
+            const list = state.orders.filter(o => o.userId === c.id && o.status === 'تم التسليم' && !used.has(o.id) && (o.createdAtMs || 0) > cutoff)
+                .sort((x, y) => (x.createdAtMs || 0) - (y.createdAtMs || 0));
+            return { list, last: marks.sort((x, y) => y.at - x.at)[0] };
         }
-        function giftProgress(c) { return Math.max(0, getCustomerCompletedCount(c.id) - giftBase(c)); }
+        function giftProgress(c) {
+            const { list, last } = freshOrders(c);
+            const adj = !last ? loyaltyAdj(c) : (last.adj === undefined ? 0 : loyaltyAdj(c) - last.adj);
+            return Math.max(0, list.length + adj);
+        }
+        function currentMark(c) {
+            return { at: Date.now(), adj: loyaltyAdj(c), ids: state.orders.filter(o => o.userId === c.id && o.status === 'تم التسليم').map(o => o.id) };
+        }
         function getCustomerCompletedCount(custId) {
             const deliveredByOrders = state.orders.filter(o => o.userId && o.userId === custId && o.status === 'تم التسليم').length;
             // الزبون يعتمد العدد الذي حفظته الإدارة حتى لو لم تُحمّل كل طلباته
@@ -2870,15 +2883,15 @@
                     giftImage: (giftImgSafe && estimateDocBytes({ g: giftImgSafe }) < 180000) ? giftImgSafe : '',
                     status: 'بانتظار التأكيد',
                 atCount: comp,
-                purchases: state.orders.filter(o => o.userId === state.userProfile.id && o.status === 'تم التسليم')
-                    .sort((x, y) => (x.createdAtMs || 0) - (y.createdAtMs || 0))
-                    .slice(giftBase(state.userProfile))
+                orderIds: currentMark(state.userProfile).ids,
+                adjAt: loyaltyAdj(state.userProfile),
+                purchases: freshOrders(state.userProfile).list
                     .flatMap(o => (o.items || []).map(i => ({ productId: i.productId, name: i.name, qty: i.qty })))
             };
                 if (!isCloudMode || !db) { window.showToast('لا يوجد اتصال، لم يُرسل طلب الهدية. حاول مرة أخرى.', 'error'); return; }
                 const cRes = await cloudWrite(setDoc(publicDoc('loyaltyClaims', claimDoc.id), claimDoc), 'طلب هدية');
                 if (!cRes.ok) return;
-                cloudWrite(setDoc(publicDoc('usersPublic', state.userProfile.id), { claimedGifts: claimed + 1, giftBase: comp }, { merge: true }), 'رصيد الولاء', true);
+                cloudWrite(setDoc(publicDoc('usersPublic', state.userProfile.id), { claimedGifts: claimed + 1, lastClaim: { at: claimDoc.createdAtMs, ids: claimDoc.orderIds, adj: claimDoc.adjAt } }, { merge: true }), 'رصيد الولاء', true);
                 if (state.settings.gmailWebhookUrl) {
                     const { giftImage, ...whClaim } = claimDoc;
                     fetch(state.settings.gmailWebhookUrl, {
@@ -2889,9 +2902,10 @@
                 }
                 if (!state.loyaltyClaims.some(x => x.id === claimDoc.id)) state.loyaltyClaims.unshift(claimDoc);
                 state.userProfile.claimedGifts = claimed + 1;
-                state.userProfile.giftBase = comp;
+                state.userProfile.lastClaim = { at: claimDoc.createdAtMs, ids: claimDoc.orderIds, adj: claimDoc.adjAt };
                 saveProfileLocal(state.userProfile);
                 window.closeGiftClaimModal();
+                playSound([523, 659, 784, 1047, 1319]);
                 window.showToast(`تم تسجيل طلب استلام هدية "${gift.name}" مع بيانات التوصيل بنجاح`);
                 renderCustomerPortal();
             } finally {
@@ -3281,12 +3295,12 @@
         };
         window.resetCustomerGift = function (id) {
             if (!confirm('تصفير عداد هذا العميل؟')) return;
-            const resetAt = getCustomerCompletedCount(id);
             let cust = state.customers.find(x => x.id === id);
             if (!cust) { cust = { id }; state.customers.push(cust); }
-            cust.resetAt = resetAt;
+            const resetMark = currentMark(cust);
+            cust.resetMark = resetMark;
             saveLocal(); renderAdminLoyalty();
-            if (isCloudMode && db) cloudWrite(setDoc(publicDoc('usersPublic', id), { resetAt }, { merge: true }), 'تصفير العداد');
+            if (isCloudMode && db) cloudWrite(setDoc(publicDoc('usersPublic', id), { resetMark }, { merge: true }), 'تصفير العداد');
         };
         function drawCountryChips() {
             const el = document.getElementById('del-country'); if (!el) return;
@@ -3340,7 +3354,7 @@
                     const ids = new Set([...state.customers.map(c => c.id), ...state.orders.map(o => o.userId).filter(Boolean)]);
                     for (const id of ids) {
                         const delivered = state.orders.filter(o => o.userId === id && o.status === 'تم التسليم').length;
-                        const zero = { completedOrders: 0, loyaltyAdjust: -delivered, claimedGifts: 0, giftBase: 0, resetAt: 0 };
+                        const zero = { completedOrders: 0, loyaltyAdjust: -delivered, claimedGifts: 0, lastClaim: null, resetMark: null };
                         Object.assign(state.customers.find(c => c.id === id) || {}, zero);
                         await run(setDoc(publicDoc('usersPublic', id), zero, { merge: true }));
                     }
@@ -4212,11 +4226,12 @@
 
         // أصوات بسيطة بدون ملفات
         let audioCtx = null;
-        document.addEventListener('pointerdown', () => {
+        ['pointerdown', 'pointerup', 'click'].forEach(ev => document.addEventListener(ev, () => {
             try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {}
-        });
+        }, true));
         function playSound(notes) {
             if (!audioCtx) return;
+            audioCtx.resume();
             notes.forEach((freq, i) => {
                 const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), t = audioCtx.currentTime + i * 0.11;
                 osc.frequency.value = freq;
