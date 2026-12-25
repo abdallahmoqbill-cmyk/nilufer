@@ -45,7 +45,7 @@
         @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
         .animate-fade-up { animation: fadeUp 0.25s ease-out forwards; }
         details summary::-webkit-details-marker { display: none; }
-        @media (max-width: 639px) { body.cookie-banner-open #floating-ig-link { bottom: 10.5rem; } }
+        @media (max-width: 639px) { body.cookie-banner-open #floating-ig-link { bottom: 13rem; } body.cookie-banner-open #floating-wa-link { bottom: 10.5rem; } }
     </style>
     <style id="nlf-live-css"></style>
 </head>
@@ -380,6 +380,7 @@
             <div id="admin-panel-products" class="hidden space-y-5">
                 <div class="bg-white border border-nl-border rounded-2xl p-4 space-y-3 shadow-soft">
                     <h3 class="font-extrabold text-sm text-nl-charcoal">إدارة الأقسام (يمكنك إضافة أو حذف أقسام جديدة)</h3>
+<button type="button" onclick="resetCategories()" class="border border-red-300 text-red-600 rounded-full px-4 py-2 text-xs font-bold">↺ إعادة الأقسام من الصفر</button>
                     <div class="flex flex-wrap gap-2">
                         <input id="new-cat-name" type="text" placeholder="اسم القسم الجديد (مثال: عطور شعر، هدايا...)" class="flex-1 min-w-[200px] border border-nl-border rounded-xl px-3 py-2 text-xs bg-nl-cream">
                         <button type="button" onclick="addCustomCategory()" class="bg-nl-charcoal hover:bg-nl-rose text-white text-xs font-bold px-5 py-2 rounded-xl">+ إضافة قسم</button>
@@ -601,10 +602,10 @@
     </footer>
 
     <!-- FLOATING INSTAGRAM BUTTON -->
-    <a href="https://wa.me/66988742580" target="_blank" rel="noopener" class="fixed z-40 right-4 bg-emerald-600 text-white text-xs font-bold rounded-full px-4 py-2 shadow-lg" style="bottom:14rem">💬 اقتراحات وشكاوى</a>
+    <a id="floating-wa-link" href="https://wa.me/66988742580" target="_blank" rel="noopener" class="fixed bottom-20 sm:bottom-6 right-4 z-40 bg-emerald-600 text-white text-[10px] font-bold rounded-full px-2.5 py-1.5 shadow-lg">💬 شكاوى واقتراحات</a>
     <a id="floating-ig-link" href="https://instagram.com/nilferworld" target="_blank" rel="noopener"
         title="@nilferworld"
-        class="fixed bottom-20 sm:bottom-6 right-4 z-40 p-3.5 rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white shadow-xl hover:scale-105 transition border-2 border-white flex items-center gap-1.5" aria-label="إنستغرام">
+        class="fixed bottom-[7.5rem] sm:bottom-16 right-4 z-40 p-3.5 rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white shadow-xl hover:scale-105 transition border-2 border-white flex items-center gap-1.5" aria-label="إنستغرام">
         <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
     </a>
 
@@ -753,7 +754,8 @@
                 <div id="card-details-box" class="hidden bg-nl-roseSoft/50 border border-nl-rose/30 rounded-2xl p-4 text-xs space-y-1">
                     <div class="font-bold">بعد إرسال الطلب يظهر زر «ادفعي الآن» وينقلك إلى صفحة دفع آمنة لإدخال بيانات البطاقة.</div>
                 </div>
-                    <textarea id="co-notes" rows="2" placeholder="ملاحظات إضافية (اختياري)..." class="w-full border border-nl-border rounded-xl px-3.5 py-2 text-xs"></textarea>
+                    <div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 توصيل مجاني للطلبات فوق 50 د.أ</div>
+<textarea id="co-notes" rows="2" placeholder="ملاحظات إضافية (اختياري)..." class="w-full border border-nl-border rounded-xl px-3.5 py-2 text-xs"></textarea>
                 <div id="co-summary-box" class="bg-nl-cream rounded-2xl p-3.5 border border-nl-border space-y-1.5 text-xs"></div>
                 <button type="submit" id="btn-submit-order" class="w-full bg-nl-rose hover:bg-nl-roseDark text-white font-extrabold text-base py-3.5 rounded-2xl shadow-luxe">إرسال الطلب</button>
             </form>
@@ -1294,6 +1296,14 @@
         function usedGifts(c) {
             return state.claimsLoaded ? state.loyaltyClaims.filter(x => x.userId === c.id && x.status !== 'مرفوض').length : Number(c.claimedGifts || 0);
         }
+        function giftBase(c) {
+            const target = Math.max(1, Number(state.settings.loyaltyTarget || 10));
+            if (!state.claimsLoaded) return Math.max(Number(c.giftBase || 0), usedGifts(c) * target);
+            const mine = state.loyaltyClaims.filter(x => x.userId === c.id && x.status !== 'مرفوض');
+            const marked = mine.filter(x => x.atCount !== undefined).map(x => Number(x.atCount));
+            return marked.length ? Math.max(...marked) : mine.length * target;
+        }
+        function giftProgress(c) { return Math.max(0, getCustomerCompletedCount(c.id) - giftBase(c)); }
         function getCustomerCompletedCount(custId) {
             const deliveredByOrders = state.orders.filter(o => o.userId && o.userId === custId && o.status === 'تم التسليم').length;
             const cust = state.customers.find(x => x.id === custId);
@@ -1987,7 +1997,7 @@
                         </div>
                         <div class="text-xs text-nl-stone">المخزون المتاح: <strong>${Number(p.stock || 0)}</strong></div>
                         ${dropdownHtml}
-                        <button type="button" ${outOfStock ? 'disabled' : ''} onclick="addToCart('${escJsAttr(p.id)}', selectedPdOpt); closeProductDetailModal();" class="mt-auto w-full ${outOfStock ? 'bg-gray-300 text-gray-600' : 'bg-nl-rose hover:bg-nl-roseDark text-white'} font-extrabold py-3 rounded-full">${outOfStock ? 'نفد المخزون' : 'إضافة للسلة'}</button>
+                        <button type="button" ${outOfStock ? 'disabled' : ''} onclick="addPdToCart('${escJsAttr(p.id)}')" class="mt-auto w-full ${outOfStock ? 'bg-gray-300 text-gray-600' : 'bg-nl-rose hover:bg-nl-roseDark text-white'} font-extrabold py-3 rounded-full">${outOfStock ? 'نفد المخزون' : 'إضافة للسلة'}</button>
                     </div>
                 </div>`;
             document.getElementById('product-detail-modal').classList.remove('hidden');
@@ -2019,6 +2029,10 @@
             if (clamped && showNotice) window.showToast('تم تعديل السلة وفق المخزون المتاح حالياً.', 'warn');
             syncCartStorage();
         }
+        window.addPdToCart = function (pid) {
+            window.addToCart(pid, selectedPdOpt);
+            window.closeProductDetailModal();
+        };
         window.addToCart = function (pid, choiceObj) {
             const p = state.products.find(x => x.id === pid); if (!p) return;
             const opts = getProductOptionItems(p);
@@ -2104,8 +2118,9 @@
                 }).join('');
                 const c = getCountryCfg();
                 footer.innerHTML = `
+<div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 توصيل مجاني للطلبات فوق 50 د.أ</div>
                     <div class="flex justify-between text-xs text-nl-stone"><span>المجموع الفرعي:</span><span>${formatMoney(sub)}</span></div>
-                    <div class="flex justify-between text-xs text-nl-stone"><span>التوصيل (${c.name}):</span><span>${formatShipping(c.code)}</span></div>
+                    <div class="flex justify-between text-xs text-nl-stone"><span>التوصيل (${c.name}):</span><span>${sub > 50 ? 'مجاني' : formatShipping(c.code)}</span></div>
                     <div class="text-[10px] text-nl-stone/90 bg-white border border-nl-border rounded-lg px-2.5 py-1">ملاحظة: يُضاف +${COD_FEE_JOD} د.أ عند اختيار الدفع عند الاستلام.</div>
                     <div class="flex justify-between font-extrabold pt-1 border-t"><span>الإجمالي مع التوصيل:</span><span class="text-nl-roseDark">${formatMoney(sub + shipFee(c, sub))}</span></div>
                     <button type="button" onclick="closeCartDrawer(); openCheckoutModal();" class="w-full bg-nl-rose hover:bg-nl-roseDark text-white font-extrabold py-3 rounded-full">متابعة للدفع</button>`;
@@ -2561,7 +2576,12 @@
                         ${cloudNote}
                     </div>
                     ${orderDoc.paymentMethod.includes('بطاقة') && /^https:/i.test(state.settings.paymentUrl || '') ? `<a href="${escapeHtml(state.settings.paymentUrl)}" target="_blank" rel="noopener" class="block text-center bg-nl-rose text-white font-extrabold py-3 rounded-full">ادفعي الآن</a><p class="text-center text-[11px]">اكتبي رقم الطلب #${escapeHtml(orderId)} والمبلغ في صفحة الدفع.</p>` : ''}`;
-                openOrderGmailModalContent(orderDoc, 'تم استلام طلبك بنجاح', extraSuccess, false);
+                if (isAdminLoggedIn) openOrderGmailModalContent(orderDoc, 'تم استلام طلبك بنجاح', extraSuccess, false);
+                else {
+                    document.getElementById('gmail-modal-heading').textContent = 'تم استلام طلبك بنجاح';
+                    document.getElementById('gmail-modal-body').innerHTML = extraSuccess + `<button type="button" onclick="closeGmailModal(); openOrderImagesModal('${escJsAttr(orderId)}')" class="w-full border border-nl-border rounded-full py-3 font-bold">🖼 عرض الصور</button>`;
+                    document.getElementById('gmail-modal').classList.remove('hidden');
+                }
             } finally {
                 btn.disabled = false; btn.textContent = 'إرسال الطلب';
             }
@@ -2722,7 +2742,7 @@
             const target = Math.max(1, Number(state.settings.loyaltyTarget || 10));
             const comp = getCustomerCompletedCount(state.userProfile.id);
             const claimed = usedGifts(state.userProfile);
-            if (Math.floor(comp / target) <= claimed) { window.showToast('لم تكمل عدد الطلبات المطلوب بعد.', 'warn'); return; }
+            if (giftProgress(state.userProfile) < target) { window.showToast('لم تكمل عدد الطلبات المطلوب بعد.', 'warn'); return; }
 
             ['err-gc-name', 'err-gc-phone', 'err-gc-area'].forEach(id => document.getElementById(id).classList.add('hidden'));
             const prof = state.userProfile;
@@ -2764,7 +2784,7 @@
             const target = Math.max(1, Number(state.settings.loyaltyTarget || 10));
             const comp = getCustomerCompletedCount(state.userProfile.id);
             const claimed = usedGifts(state.userProfile);
-            if (Math.floor(comp / target) <= claimed) { window.showToast('لم تكمل عدد الطلبات المطلوب بعد.', 'warn'); return; }
+            if (giftProgress(state.userProfile) < target) { window.showToast('لم تكمل عدد الطلبات المطلوب بعد.', 'warn'); return; }
             const gcCountry = document.getElementById('gc-country').value;
             const gcGov = document.getElementById('gc-gov').value;
             if (!isCountryEnabled(gcCountry) || !getEnabledGovs(gcCountry).includes(gcGov)) {
@@ -2794,15 +2814,16 @@
                     giftName: gift.name,
                     giftImage: (giftImgSafe && estimateDocBytes({ g: giftImgSafe }) < 180000) ? giftImgSafe : '',
                     status: 'بانتظار التأكيد',
+                atCount: comp,
                 purchases: state.orders.filter(o => o.userId === state.userProfile.id && o.status === 'تم التسليم')
                     .sort((x, y) => (x.createdAtMs || 0) - (y.createdAtMs || 0))
-                    .slice(claimed * target, (claimed + 1) * target)
+                    .slice(giftBase(state.userProfile))
                     .flatMap(o => (o.items || []).map(i => ({ productId: i.productId, name: i.name, qty: i.qty })))
             };
                 if (!isCloudMode || !db) { window.showToast('لا يوجد اتصال، لم يُرسل طلب الهدية. حاول مرة أخرى.', 'error'); return; }
                 const cRes = await cloudWrite(setDoc(publicDoc('loyaltyClaims', claimDoc.id), claimDoc), 'طلب هدية');
                 if (!cRes.ok) return;
-                cloudWrite(setDoc(publicDoc('usersPublic', state.userProfile.id), { claimedGifts: claimed + 1 }, { merge: true }), 'رصيد الولاء', true);
+                cloudWrite(setDoc(publicDoc('usersPublic', state.userProfile.id), { claimedGifts: claimed + 1, giftBase: comp }, { merge: true }), 'رصيد الولاء', true);
                 if (state.settings.gmailWebhookUrl) {
                     const { giftImage, ...whClaim } = claimDoc;
                     fetch(state.settings.gmailWebhookUrl, {
@@ -2813,6 +2834,7 @@
                 }
                 if (!state.loyaltyClaims.some(x => x.id === claimDoc.id)) state.loyaltyClaims.unshift(claimDoc);
                 state.userProfile.claimedGifts = claimed + 1;
+                state.userProfile.giftBase = comp;
                 saveProfileLocal(state.userProfile);
                 window.closeGiftClaimModal();
                 window.showToast(`تم تسجيل طلب استلام هدية "${gift.name}" مع بيانات التوصيل بنجاح`);
@@ -2844,9 +2866,8 @@
             const target = Math.max(1, Number(state.settings.loyaltyTarget || 10));
             const comp = getCustomerCompletedCount(c.id);
             const claimed = usedGifts(c);
-            const earnedGifts = Math.floor(comp / target);
-            const availableGifts = Math.max(0, earnedGifts - claimed);
-            const filledStamps = Math.min(target, Math.max(0, comp - usedGifts(c) * target));
+                        const availableGifts = Math.floor(giftProgress(c) / target);
+            const filledStamps = Math.min(target, giftProgress(c));
             const pct = Math.min(100, (filledStamps / target) * 100);
 
             document.getElementById('cust-welcome-name').textContent = c.name || c.email;
@@ -3176,6 +3197,14 @@
             inp.value = ''; saveLocal();
             if (isCloudMode && db) cloudWrite(setDoc(publicDoc('settings', 'store'), { categories: state.settings.categories }, { merge: true }), 'إضافة قسم');
             renderAdminCats(); loadAdminSettingsForm(); renderStorefront(); window.showToast('تمت إضافة القسم الجديد');
+        };
+        window.resetCategories = function () {
+            if (!confirm('سيتم حذف أقسامك الحالية وإرجاع الأقسام الأربعة الأصلية. المنتجات لا تُحذف. متابعة؟')) return;
+            state.settings.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+            saveLocal();
+            if (isCloudMode && db) cloudWrite(setDoc(publicDoc('settings', 'store'), { categories: state.settings.categories }, { merge: true }), 'إعادة الأقسام');
+            renderAdminCats(); loadAdminSettingsForm(); renderStorefront();
+            window.showToast('تمت إعادة الأقسام');
         };
         window.deleteCategory = function (key) {
             if ((state.settings.categories || []).length <= 1) {
