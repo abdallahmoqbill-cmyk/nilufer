@@ -496,7 +496,9 @@
                             <div><label class="block font-bold mb-1">بريد Gmail لإشعارات الطلبات</label><input id="set-gmail" type="email" dir="ltr" class="w-full border border-nl-border rounded-xl px-3 py-2"></div>
                             <div>
                                 <label class="block font-bold mb-1">الاسم المستعار لـ CliQ (الكليك)</label>
-                                <input id="set-cliq" type="text" dir="ltr" placeholder="مثال: NILUFER2026" class="w-full border border-nl-border rounded-xl px-3 py-2 font-mono">
+                                <label class="flex gap-2 mb-2"><input type="checkbox" id="set-gw"> تفعيل بوابة الدفع التلقائية</label>
+<div class="flex gap-3 mb-2">الدفع عند الاستلام: <label><input type="checkbox" class="set-cod" value="JO"> الأردن</label><label><input type="checkbox" class="set-cod" value="PS"> فلسطين</label><label><input type="checkbox" class="set-cod" value="SY"> سوريا</label></div>
+<input id="set-cliq" type="text" dir="ltr" placeholder="مثال: NILUFER2026" class="w-full border border-nl-border rounded-xl px-3 py-2 font-mono">
                                 <p class="text-[10px] text-nl-stone mt-0.5">يُعرض للعميل مع زر نسخ مباشر (دون إظهار اسم صاحب الحساب).</p>
                             </div>
                             <div>
@@ -602,7 +604,11 @@
                 <a id="footer-ig-link" href="https://instagram.com/nilferworld" target="_blank" rel="noopener" class="inline-block text-nl-roseSoft hover:text-white font-bold" dir="ltr">@nilferworld</a>
             </div>
         </div>
-        <div class="border-t border-white/10 text-center py-3 text-[11px] text-white/50">© 2026 <span class="brand-inline-span">Nilufer</span> — <span id="footer-copy-tagline" dir="ltr">nilufercos.com</span></div>
+        <details class="max-w-3xl mx-auto px-4 py-3 text-xs text-white/80"><summary class="cursor-pointer font-bold">سياسة الإرجاع والاستبدال، الخصوصية، وشروط الاستخدام</summary>
+<h4 class="font-bold mt-2">الإرجاع والاستبدال</h4><p>يمكن طلب الاستبدال أو الإرجاع خلال 7 أيام من الاستلام للمنتجات غير المفتوحة وغير المستخدمة بتغليفها الأصلي. المنتج التالف أو الخاطئ يُستبدل على حساب المتجر. يُرد المبلغ بنفس وسيلة الدفع. للطلب راسلينا على niluferworld@gmail.com مع رقم الطلب.</p>
+<h4 class="font-bold mt-2">الخصوصية</h4><p>نستخدم الاسم والهاتف والعنوان والبريد لتنفيذ الطلب فقط. لا نخزن رقم البطاقة أو CVV؛ يعالجها مزود الدفع، ونحتفظ برمز آمن وآخر 4 أرقام إذا اخترتِ الحفظ، ويمكنك حذفه.</p>
+<h4 class="font-bold mt-2">شروط الاستخدام</h4><p>الأسعار بالدينار الأردني، وتُحسب النهائية عند إتمام الطلب. يؤكد الطلب المدفوع إلكترونياً بعد تأكيد مزود الدفع، والتوصيل حسب المناطق المتاحة.</p></details>
+<div class="border-t border-white/10 text-center py-3 text-[11px] text-white/50">© 2026 <span class="brand-inline-span">Nilufer</span> — <span id="footer-copy-tagline" dir="ltr">nilufercos.com</span></div>
     </footer>
 
     <!-- FLOATING INSTAGRAM BUTTON -->
@@ -760,7 +766,11 @@
                 </div>
                     <div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 توصيل مجاني للطلبات من 50 د.أ وأكثر</div>
 <textarea id="co-notes" rows="2" placeholder="ملاحظات إضافية (اختياري)..." class="w-full border border-nl-border rounded-xl px-3.5 py-2 text-xs"></textarea>
-                <div id="co-summary-box" class="bg-nl-cream rounded-2xl p-3.5 border border-nl-border space-y-1.5 text-xs"></div>
+                <div id="gw-box" class="hidden space-y-2 text-xs">
+<div id="gw-cards" class="space-y-2"></div>
+<label id="gw-save-row" class="flex gap-2 items-center"><input type="checkbox" id="gw-save"> احفظ البطاقة للدفع السريع في الطلبات القادمة</label>
+<div id="gw-gpay"></div><p id="gw-msg" class="font-bold" role="status"></p></div>
+<div id="co-summary-box" class="bg-nl-cream rounded-2xl p-3.5 border border-nl-border space-y-1.5 text-xs"></div>
                 <button type="submit" id="btn-submit-order" class="w-full bg-nl-rose hover:bg-nl-roseDark text-white font-extrabold text-base py-3.5 rounded-2xl shadow-luxe">إرسال الطلب</button>
             </form>
         </div>
@@ -1028,7 +1038,7 @@
             settings: {
                 brandName: 'Nilufer', tagline: 'nilufercos.com', logoImage: '',
                 heroImage: 'svg:serum',
-                storeGmail: 'nilferworld@gmail.com', instagramHandle: '@nilferworld',
+                storeGmail: 'niluferworld@gmail.com', instagramHandle: '@nilferworld',
                 iban: DEFAULT_IBAN, cliqAlias: '', gmailWebhookUrl: '',
                 loyaltyTarget: 10, showOffersTimer: false, offersTimerEnd: '',
                 countries: JSON.parse(JSON.stringify(DEFAULT_COUNTRIES)),
@@ -2429,7 +2439,7 @@
             return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to || '')}&su=${encodeURIComponent(subject || '')}&body=${encodeURIComponent(body || '')}`;
         }
         function openOrderGmailModalContent(order, headingText, extraTopHtml = '', isAdminCtx = false) {
-            const storeEmail = state.settings.storeGmail || 'nilferworld@gmail.com';
+            const storeEmail = state.settings.storeGmail || 'niluferworld@gmail.com';
             const bodyTxt = buildOrderEmailText(order);
             const subject = `طلب #${order.id} — ${order.name}`;
             const storeGmailUrl = buildGmailComposeUrl(storeEmail, subject, bodyTxt);
@@ -2623,32 +2633,7 @@
                     cleanOrder.items = cleanOrder.items.map(it => ({ ...it, image: (it.image && it.image.startsWith('data:')) ? '' : it.image }));
                 }
                 if (!checkDocSizeOk(cleanOrder, 'الطلب')) return;
-            if (isCloudMode && db) {
-                const need = {};
-                items.forEach(i => { need[i.productId] = (need[i.productId] || 0) + i.qty; });
-                try {
-                    const left = await runTransaction(db, async tx => {
-                        const rows = [];
-                        for (const [pid, qty] of Object.entries(need)) {
-                            const ref = publicDoc('products', pid), snap = await tx.get(ref);
-                            if (!snap.exists()) throw new Error('missing');
-                            const next = Number(snap.data().stock || 0) - qty;
-                            if (next < 0) throw new Error('short');
-                            rows.push({ pid, ref, next });
-                        }
-                        rows.forEach(r => tx.update(r.ref, { stock: r.next }));
-                        return rows;
-                    });
-                    left.forEach(r => { const p = state.products.find(x => x.id === r.pid); if (p) p.stock = r.next; });
-                    cleanOrder.stockDeducted = true;
-                } catch (e) {
-                    if (e.message === 'short') { window.showToast('الكمية لم تعد متوفرة، عدّل السلة.', 'warn'); return; }
-                    console.warn('stock not deducted', e);
-                    window.showToast(`لم يُحدَّث المخزون (${e.code || e.message})`, 'warn');
-                }
-            }
-
-                const orderDoc = { ...cleanOrder, _pendingSync: true, ...(isGuest ? { _localGuest: true } : {}) };
+            const orderDoc = { ...cleanOrder, _pendingSync: true, ...(isGuest ? { _localGuest: true } : {}) };
                 state.orders.unshift(orderDoc);
                 saveLocal();
 
@@ -3843,7 +3828,7 @@
                     cl.notes ? `ملاحظات: ${cl.notes}` : '',
                     `الحالة: ${cl.status}`
                 ].filter(Boolean).join('\n');
-                const gmailUrl = buildGmailComposeUrl(state.settings.storeGmail || 'nilferworld@gmail.com', `طلب هدية #${cl.id} — ${recName}`, mailBody);
+                const gmailUrl = buildGmailComposeUrl(state.settings.storeGmail || 'niluferworld@gmail.com', `طلب هدية #${cl.id} — ${recName}`, mailBody);
                 return `<div class="bg-white border border-nl-border rounded-2xl p-3.5 text-xs space-y-2 shadow-sm">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="flex items-start gap-3 min-w-0 flex-1">
@@ -3903,8 +3888,10 @@
             document.getElementById('set-loyalty-target').value = state.settings.loyaltyTarget || 10;
             document.getElementById('set-pay-url').value = state.settings.paymentUrl || '';
             document.getElementById('set-instagram').value = state.settings.instagramHandle || '@nilferworld';
-            document.getElementById('set-gmail').value = state.settings.storeGmail || 'nilferworld@gmail.com';
+            document.getElementById('set-gmail').value = state.settings.storeGmail || 'niluferworld@gmail.com';
             document.getElementById('set-cliq').value = state.settings.cliqAlias || '';
+document.getElementById('set-gw').checked = !!state.settings.autoGatewayEnabled;
+document.querySelectorAll('.set-cod').forEach(x => x.checked = (state.settings.codCountries || ['JO','PS','SY']).includes(x.value));
             document.getElementById('set-iban').value = state.settings.iban || '';
             const wh = document.getElementById('set-webhook-url');
             if (wh) wh.value = state.settings.gmailWebhookUrl || '';
@@ -4110,11 +4097,13 @@
             state.settings.tagline = document.getElementById('set-tagline').value.trim();
             state.settings.loyaltyTarget = Math.max(1, Math.min(50, parseInt(document.getElementById('set-loyalty-target').value) || 10));
             state.settings.paymentUrl = payUrl;
-            state.settings.cliqAlias = document.getElementById('set-cliq').value.trim();
+            state.settings.autoGatewayEnabled = document.getElementById('set-gw').checked;
+state.settings.codCountries = [...document.querySelectorAll('.set-cod:checked')].map(x => x.value);
+state.settings.cliqAlias = document.getElementById('set-cliq').value.trim();
             state.settings.iban = document.getElementById('set-iban').value.trim().toUpperCase().replace(/\s+/g, '');
             state.settings.autoRates = document.getElementById('set-auto-rates').checked;
             state.settings.instagramHandle = document.getElementById('set-instagram').value.trim() || '@nilferworld';
-            state.settings.storeGmail = gmailVal || 'nilferworld@gmail.com';
+            state.settings.storeGmail = gmailVal || 'niluferworld@gmail.com';
             if (logoUrl) state.settings.logoImage = logoUrl;
             if (heroUrl) state.settings.heroImage = heroUrl;
             for (const c of state.settings.categories) {
@@ -4289,6 +4278,117 @@
             baseToast(msg, type);
             playSound(type === 'error' || type === 'warn' ? [220] : [660, 880]);
         };
-    </script>
+    
+/* ===== بوابة الدفع التلقائية ===== */
+{
+const fnsP = () => import('https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js');
+const call = async (name, data) => { const m = await fnsP(); return (await m.httpsCallable(m.getFunctions(undefined, 'europe-west1'), name)(data)).data; };
+const $ = id => document.getElementById(id), on = () => !!state.settings.autoGatewayEnabled && isCloudMode;
+const member = () => !!(state.authUser && !state.authUser.isAnonymous);
+let cardsUnsub, orderUnsub;
+const msg = t => { $('gw-msg').textContent = t; };
+const payload = () => ({
+  cart: state.cart.map(c => ({ productId: c.productId, qty: c.qty, choice: c.choice || c.choices?.[0] || '', details: c.choiceDetails || '' })),
+  customer: Object.fromEntries(['name','phone','phoneCode','country','gov','area','addr2','notes'].map(k =>
+    [k, $('co-' + (k === 'phoneCode' ? 'phone-code' : k)).value.trim()]))
+});
+function watch(id) {
+  orderUnsub?.();
+  orderUnsub = onSnapshot(publicDoc('orders', id), snap => {
+    const o = snap.data(); if (!o) return;
+    if (o.paymentStatus === 'paid' || o.paymentStatus === 'cod') {
+      orderUnsub(); state.cart = []; syncCartStorage(); window.closeCheckoutModal();
+      history.replaceState(null, '', location.pathname);
+      const v = document.createElement('div'); v.className = 'fixed inset-0 z-[99] bg-black/70 flex items-center justify-center p-4';
+      v.innerHTML = '<div class="bg-white rounded-3xl p-6 text-center space-y-3"><div class="text-4xl">✅</div><b></b><br><button type="button" class="bg-nl-rose text-white rounded-full px-6 py-2 font-bold">تم</button></div>';
+      v.querySelector('b').textContent = (o.paymentStatus === 'paid' ? 'تم تأكيد الدفع، رقم الطلب ' : 'تم استلام طلبك، رقم الطلب ') + id;
+      v.querySelector('button').onclick = () => v.remove(); document.body.append(v);
+    } else if (o.paymentStatus === 'failed') { msg('فشلت عملية الدفع، حاولي مرة أخرى.'); window.showToast('فشلت عملية الدفع', 'error'); }
+    else msg('بانتظار تأكيد الدفع من البنك...');
+  });
+}
+async function run(name, data, btn) {
+  if (!$('checkout-form').reportValidity()) return;
+  btn.disabled = true; msg('جاري المعالجة...');
+  try {
+    const r = await call(name, { ...payload(), ...data });
+    watch(r.orderId);
+    if (r.redirectUrl) location.assign(r.redirectUrl);
+  } catch (e) { msg(e.message || 'حدث خطأ'); }
+  finally { btn.disabled = false; }
+}
+function cards() {
+  cardsUnsub?.(); $('gw-cards').replaceChildren();
+  if (!member()) return;
+  cardsUnsub = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'usersPrivate', state.authUser.uid, 'savedCards'), snap => {
+    $('gw-cards').replaceChildren(...snap.docs.map(d => {
+      const c = d.data(), row = document.createElement('div');
+      row.className = 'flex gap-2 items-center justify-between border border-nl-border rounded-xl p-2';
+      const t = document.createElement('b'); t.dir = 'ltr'; t.textContent = `${c.brand} •••• ${c.last4}`;
+      const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+        b.className = 'border rounded-full px-3 py-1.5 font-bold'; b.onclick = () => fn(b); return b; };
+      row.append(t, btn('ادفع الآن بضغطة واحدة', b => run('chargeSavedCard', { cardId: d.id }, b)),
+        btn('حذف البطاقة', async () => { if (!confirm('حذف البطاقة؟')) return;
+          try { await call('deleteSavedCard', { cardId: d.id }); } catch (e) { msg('تعذّر الحذف'); } }));
+      return row;
+    }));
+  }, () => msg('تعذّر تحميل البطاقات'));
+}
+function sync() {
+  const code = $('co-country').value, cardOk = on() && code !== 'SY';
+  $('gw-box').classList.toggle('hidden', !cardOk);
+  $('gw-save-row').classList.toggle('hidden', !member());
+  if (!on()) return;
+  ['pay-label-transfer','cliq-details-box','card-details-box'].forEach(i => $(i).classList.add('hidden'));
+  const codOk = (state.settings.codCountries || ['JO','PS','SY']).includes(code);
+  $('pay-label-card').classList.toggle('hidden', !cardOk);
+  $('pay-label-cod').classList.toggle('hidden', !codOk);
+  const card = document.querySelector('input[name="paymentMethod"][value^="بطاقة"]');
+  const cod = document.querySelector('input[name="paymentMethod"][value="الدفع عند الاستلام"]');
+  const sel = document.querySelector('input[name="paymentMethod"]:checked');
+  if (!sel || (sel !== card && sel !== cod) || (sel === card && !cardOk) || (sel === cod && !codOk)) {
+    card.checked = cardOk; cod.checked = !cardOk && codOk;
+  }
+}
+// Google Pay: يظهر فقط إذا ضُبط settings.googlePay = {gateway, gatewayMerchantId} من المزوّد
+function gpay() {
+  const cfg = state.settings.googlePay; $('gw-gpay').replaceChildren();
+  if (!on() || !cfg?.gateway || !window.PaymentRequest) return;
+  const sc = document.createElement('script'); sc.src = 'https://pay.google.com/gp/p/js/pay.js';
+  sc.onload = async () => {
+    const client = new google.payments.api.PaymentsClient({ environment: 'TEST' });
+    const method = { type: 'CARD', parameters: { allowedAuthMethods: ['PAN_ONLY','CRYPTOGRAM_3DS'], allowedCardNetworks: ['VISA','MASTERCARD'] },
+      tokenizationSpecification: { type: 'PAYMENT_GATEWAY', parameters: cfg } };
+    const base = { apiVersion: 2, apiVersionMinor: 0, allowedPaymentMethods: [method] };
+    if (!(await client.isReadyToPay(base)).result) return;
+    const b = client.createButton({ onClick: async () => {
+      const code = $('co-country').value;
+      // المبلغ للعرض فقط؛ الخادم يعيد حسابه
+      const sub = state.cart.reduce((a, c) => a + unitPrice(state.products.find(p => p.id === c.productId), c.choice || c.choices?.[0]) * c.qty, 0);
+      try {
+        const d = await client.loadPaymentData({ ...base, merchantInfo: { merchantName: 'nilufer' },
+          transactionInfo: { totalPriceStatus: 'ESTIMATED', totalPrice: (sub + shipFee(getCountryCfg(code), sub)).toFixed(2), currencyCode: 'JOD' } });
+        run('createCheckoutSession', { googlePayToken: d.paymentMethodData.tokenizationData.token }, b);
+      } catch (e) {}
+    } });
+    $('gw-gpay').append(b);
+  };
+  document.head.append(sc);
+}
+const open0 = window.openCheckoutModal, toggle0 = window.togglePaymentDetails, submit0 = window.submitCheckout, country0 = window.onCheckoutCountryChange;
+window.togglePaymentDetails = () => { toggle0(); sync(); };
+window.onCheckoutCountryChange = c => { country0(c); sync(); };
+window.openCheckoutModal = () => { open0(); if (state.cart.length) { msg(''); sync(); cards(); gpay(); } };
+window.submitCheckout = e => {
+  if (!on()) return submit0(e);
+  e.preventDefault();
+  const pm = document.querySelector('input[name="paymentMethod"]:checked');
+  if (!pm) return msg('لا توجد وسيلة دفع متاحة لهذه الدولة.');
+  run('createCheckoutSession', pm.value.includes('الاستلام') ? { method: 'cod' } : { saveCard: $('gw-save').checked }, $('btn-submit-order'));
+};
+const back = new URLSearchParams(location.search).get('order');
+if (back) { const un = onAuthStateChanged(auth, u => { if (u) { watch(back); window.showToast('جاري التحقق من الدفع...'); un?.(); } }); }
+}
+</script>
 </body>
 </html>
