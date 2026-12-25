@@ -536,6 +536,7 @@
                     <h3 class="text-base font-extrabold text-nl-charcoal">📧 رابط Google Apps Script Web App (لإشعارات Gmail التلقائية)</h3>
                     <div class="flex flex-wrap gap-2">
                         <input id="set-webhook-url" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/XXXX/exec" class="flex-1 min-w-[240px] border border-nl-border rounded-xl px-3.5 py-2.5 text-xs bg-nl-cream">
+                        <button type="button" onclick="testOrderEmail()" class="border border-nl-border rounded-full px-4 py-2 text-xs font-bold">✉️ إرسال رسالة تجربة</button>
                         <button type="button" onclick="saveWebhookUrl()" class="bg-nl-rose hover:bg-nl-roseDark text-white text-xs font-bold px-5 py-2.5 rounded-xl">حفظ الرابط</button>
                     </div>
                     <p class="text-[11px] text-nl-stone">عند حفظ الرابط، يتم إرسال نسخة من كل طلب جديد تلقائياً بالخلفية دون تعليق زر إرسال الطلب.</p>
@@ -765,7 +766,7 @@
                 <div id="card-details-box" class="hidden bg-nl-roseSoft/50 border border-nl-rose/30 rounded-2xl p-4 text-xs space-y-1">
                     <div class="font-bold">بعد إرسال الطلب يظهر زر «ادفعي الآن» وينقلك إلى صفحة دفع آمنة لإدخال بيانات البطاقة.</div>
                 </div>
-                    <div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 عند الشراء من 50 د.أ وأكثر: توصيل مجاني<br>🎁 من 85 د.أ وأكثر: توصيل مجاني مع هدية من اختيارك</div>
+                    <div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 عند الشراء بـ50 د.أ وأكثر: توصيل مجاني<br>🎁 عند الشراء بـ85 د.أ وأكثر: توصيل مجاني مع هدية من اختيارك</div>
 <div id="co-gift-box" class="hidden space-y-2 text-xs"></div>
 <textarea id="co-notes" rows="2" placeholder="ملاحظات إضافية (اختياري)..." class="w-full border border-nl-border rounded-xl px-3.5 py-2 text-xs"></textarea>
                 <div id="gw-box" class="hidden space-y-2 text-xs">
@@ -2246,7 +2247,7 @@
                 }).join('');
                 const c = getCountryCfg();
                 footer.innerHTML = `
-<div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 عند الشراء من 50 د.أ وأكثر: توصيل مجاني<br>🎁 من 85 د.أ وأكثر: توصيل مجاني مع هدية من اختيارك</div>
+<div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 عند الشراء بـ50 د.أ وأكثر: توصيل مجاني<br>🎁 عند الشراء بـ85 د.أ وأكثر: توصيل مجاني مع هدية من اختيارك</div>
                     <div class="flex justify-between text-xs text-nl-stone"><span>المجموع الفرعي:</span><span>${formatMoney(sub)}</span></div>
                     <div class="flex justify-between text-xs text-nl-stone"><span>التوصيل (${c.name}):</span><span>${Math.round(sub * 100) / 100 >= 50 ? 'مجاني' : formatShipping(c.code)}</span></div>
                     <div class="text-[10px] text-nl-stone/90 bg-white border border-nl-border rounded-lg px-2.5 py-1">ملاحظة: يُضاف +${COD_FEE_JOD} د.أ عند اختيار الدفع عند الاستلام.</div>
@@ -2528,6 +2529,15 @@
             const o = state.orders.find(x => x.id === id);
             if (!o) return;
             openOrderGmailModalContent(o, `إرسال تفاصيل الطلب #${o.id} عبر Gmail`, '', true);
+        };
+        window.testOrderEmail = function () {
+            const url = document.getElementById('set-webhook-url').value.trim();
+            if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { window.showToast('الصق أولاً رابط Apps Script الذي ينتهي بـ /exec', 'warn'); return; }
+            const p = state.products.find(x => x.images?.[0]?.startsWith('data:')) || state.products[0];
+            const sample = { id: 'TEST', name: 'رسالة تجربة', phone: '0790000000', country: 'JO', gov: 'عمان', items: p ? [{ productId: p.id, name: p.name, qty: 1, priceJOD: 1 }] : [], totalJOD: 1, paymentMethod: 'تجربة' };
+            fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...sample, emailText: buildOrderEmailText(sample), pictures: orderPictures(sample) }) })
+                .then(() => window.showToast('انبعتت التجربة، شيّك على بريدك خلال دقيقة'))
+                .catch(() => window.showToast('تعذر الاتصال بالرابط', 'error'));
         };
         window.resendOrderWebhook = function (id) {
             const o = state.orders.find(x => x.id === id);
@@ -3079,7 +3089,7 @@
             document.getElementById('cust-welcome-name').textContent = c.name || c.email;
             document.getElementById('cust-welcome-meta').textContent = c.email;
             document.getElementById('loyalty-progress-bar').style.width = `${pct}%`;
-            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 15`;
+            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 16`;
 
             const badge = document.getElementById('loyalty-unlocked-badge');
             badge.classList.toggle('hidden', availableGifts <= 0);
