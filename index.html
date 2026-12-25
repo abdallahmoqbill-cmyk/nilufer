@@ -766,7 +766,7 @@
                 <div id="card-details-box" class="hidden bg-nl-roseSoft/50 border border-nl-rose/30 rounded-2xl p-4 text-xs space-y-1">
                     <div class="font-bold">بعد إرسال الطلب يظهر زر «ادفعي الآن» وينقلك إلى صفحة دفع آمنة لإدخال بيانات البطاقة.</div>
                 </div>
-                    <div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 عند الشراء بـ50 د.أ وأكثر: توصيل مجاني<br>🎁 عند الشراء بـ85 د.أ وأكثر: توصيل مجاني مع هدية من اختيارك</div>
+                    <div id="co-threshold-note" class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 عند الشراء بـ50 د.أ وأكثر: توصيل مجاني<br>🎁 عند الشراء بـ85 د.أ وأكثر: توصيل مجاني مع هدية من اختيارك</div>
 <div id="co-gift-box" class="hidden space-y-2 text-xs"></div>
 <textarea id="co-notes" rows="2" placeholder="ملاحظات إضافية (اختياري)..." class="w-full border border-nl-border rounded-xl px-3.5 py-2 text-xs"></textarea>
                 <div id="gw-box" class="hidden space-y-2 text-xs">
@@ -1339,7 +1339,7 @@
                 cloudWrite(setDoc(publicDoc('usersPublic', uid), { lastClaim: { at: claimDoc.createdAtMs, ids: claimDoc.orderIds, adj: claimDoc.adjAt } }, { merge: true }), 'رصيد الولاء', true);
                 if (state.settings.gmailWebhookUrl) {
                     const { giftImage, ...whClaim } = claimDoc;
-                    fetch(state.settings.gmailWebhookUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...whClaim, type: 'gift_claim', storeGmail: state.settings.storeGmail }) }).catch(() => {});
+                    fetch(state.settings.gmailWebhookUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...whClaim, type: 'gift_claim', storeGmail: state.settings.storeGmail, pictures: { items: [], gifts: [{ name: claimDoc.giftName, image: giftImage || state.gifts.find(g => g.id === claimDoc.giftId)?.image || '' }] } }) }).catch(() => {});
                 }
             } catch (err) {
                 // الطلب رُفض: نرجع النقاط ونعرض السبب
@@ -2247,7 +2247,7 @@
                 }).join('');
                 const c = getCountryCfg();
                 footer.innerHTML = `
-<div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 عند الشراء بـ50 د.أ وأكثر: توصيل مجاني<br>🎁 عند الشراء بـ85 د.أ وأكثر: توصيل مجاني مع هدية من اختيارك</div>
+<div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 عند الشراء بـ${formatMoney(50, c.code)} وأكثر: توصيل مجاني<br>🎁 عند الشراء بـ${formatMoney(85, c.code)} وأكثر: توصيل مجاني مع هدية من اختيارك</div>
                     <div class="flex justify-between text-xs text-nl-stone"><span>المجموع الفرعي:</span><span>${formatMoney(sub)}</span></div>
                     <div class="flex justify-between text-xs text-nl-stone"><span>التوصيل (${c.name}):</span><span>${Math.round(sub * 100) / 100 >= 50 ? 'مجاني' : formatShipping(c.code)}</span></div>
                     <div class="text-[10px] text-nl-stone/90 bg-white border border-nl-border rounded-lg px-2.5 py-1">ملاحظة: يُضاف +${COD_FEE_JOD} د.أ عند اختيار الدفع عند الاستلام.</div>
@@ -2421,6 +2421,8 @@
                 const p = state.products.find(x => x.id === ci.productId); if (!p) return;
                 sub += unitPrice(p, ci.choice || ci.choices?.[0]) * ci.qty;
             });
+            const note = document.getElementById('co-threshold-note');
+            if (note) note.innerHTML = `🚚 عند الشراء بـ${formatMoney(50, code)} وأكثر: توصيل مجاني<br>🎁 عند الشراء بـ${formatMoney(85, code)} وأكثر: توصيل مجاني مع هدية من اختيارك`;
             const pm = document.querySelector('input[name="paymentMethod"]:checked')?.value || '';
             const codFee = getCodFeeJod(pm);
             const totalNoCod = Math.round((sub + shipFee(c, sub)) * 100) / 100;
