@@ -614,6 +614,7 @@
     </footer>
 
     <!-- FLOATING INSTAGRAM BUTTON -->
+    <button type="button" onclick="openTracking()" class="fixed bottom-20 sm:bottom-6 left-4 z-40 bg-nl-rose text-white text-[11px] font-bold rounded-full px-3 py-2 shadow-lg">📍 تتبع طلبي</button>
     <a id="floating-wa-link" href="https://wa.me/66988742580" target="_blank" rel="noopener" class="fixed bottom-20 sm:bottom-6 right-4 z-40 bg-emerald-600 text-white text-[10px] font-bold rounded-full px-2.5 py-1.5 shadow-lg">💬 شكاوى واقتراحات</a>
     <a id="floating-ig-link" href="https://instagram.com/nilferworld" target="_blank" rel="noopener"
         title="@nilferworld"
@@ -2532,12 +2533,66 @@
             if (!o) return;
             openOrderGmailModalContent(o, `إرسال تفاصيل الطلب #${o.id} عبر Gmail`, '', true);
         };
+        // صورة واحدة للطلب: التفاصيل + صور المنتجات والهدية
+        async function makeOrderImage(o) {
+            const load = src => new Promise(done => {
+                if (!/^(data:image|https:)/.test(src || '')) return done(null);
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => done(img);
+                img.onerror = () => done(null);
+                setTimeout(() => done(null), 5000);
+                img.src = src;
+            });
+            const { items, gifts } = orderPictures(o);
+            const pics = [...items, ...gifts.map(g => ({ ...g, name: `🎁 هدية مع الطلب: ${g.name}` }))];
+            const imgs = await Promise.all(pics.map(p => load(p.image)));
+            const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+            const W = 800, font = '26px Arial', lines = [];
+            ctx.font = font;
+            buildOrderEmailText(o).split('\n').forEach(text => {
+                let row = '';
+                text.split(' ').forEach(word => {
+                    if (row && ctx.measureText(row + ' ' + word).width > W - 60) { lines.push(row); row = word; }
+                    else row = row ? row + ' ' + word : word;
+                });
+                lines.push(row);
+            });
+            canvas.width = W;
+            canvas.height = 40 + lines.length * 40 + pics.length * 250 + 20;
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, canvas.height);
+            ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.font = font; ctx.fillStyle = '#2b2326';
+            let y = 50;
+            lines.forEach(t => { ctx.fillText(t, W - 30, y); y += 40; });
+            pics.forEach((p, i) => {
+                const img = imgs[i];
+                ctx.fillStyle = '#f7efec'; ctx.fillRect(W - 230, y, 200, 200);
+                if (img) {
+                    const k = Math.min(200 / img.width, 200 / img.height), w = img.width * k, h = img.height * k;
+                    ctx.drawImage(img, W - 230 + (200 - w) / 2, y + (200 - h) / 2, w, h);
+                } else {
+                    ctx.fillStyle = '#8a7a7f'; ctx.textAlign = 'center';
+                    ctx.fillText('بدون صورة', W - 130, y + 108); ctx.textAlign = 'right';
+                }
+                ctx.fillStyle = '#2b2326';
+                ctx.fillText(p.name, W - 250, y + 110, W - 280);
+                y += 250;
+            });
+            try { return canvas.toDataURL('image/jpeg', 0.85); } catch (e) { return ''; }
+        }
+        async function sendOrderWebhook(o, url) {
+            const { paymentProofImage, _pendingSync, _localGuest, ...order } = o;
+            order.hasPaymentProof = !!paymentProofImage || !!o.hasPaymentProof;
+            let orderImage = '';
+            try { orderImage = await makeOrderImage(order); } catch (e) { console.warn(e); }
+            return fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ id: order.id, name: order.name, emailText: buildOrderEmailText(order), orderImage }) });
+        }
         window.testOrderEmail = function () {
             const url = document.getElementById('set-webhook-url').value.trim();
             if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { window.showToast('الصق أولاً رابط Apps Script الذي ينتهي بـ /exec', 'warn'); return; }
             const p = state.products.find(x => x.images?.[0]?.startsWith('data:')) || state.products[0];
             const sample = { id: 'TEST', name: 'رسالة تجربة', phone: '0790000000', country: 'JO', gov: 'عمان', items: p ? [{ productId: p.id, name: p.name, qty: 1, priceJOD: 1 }] : [], totalJOD: 1, paymentMethod: 'تجربة' };
-            fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...sample, emailText: buildOrderEmailText(sample), pictures: orderPictures(sample) }) })
+            sendOrderWebhook(sample, url)
                 .then(() => window.showToast('انبعتت التجربة، شيّك على بريدك خلال دقيقة'))
                 .catch(() => window.showToast('تعذر الاتصال بالرابط', 'error'));
         };
@@ -2546,11 +2601,7 @@
             if (!o || !state.settings.gmailWebhookUrl) return;
             const { paymentProofImage, _pendingSync, _localGuest, ...webhookPayload } = o;
             webhookPayload.hasPaymentProof = !!paymentProofImage || !!o.hasPaymentProof;
-            fetch(state.settings.gmailWebhookUrl, {
-                method: 'POST', mode: 'no-cors',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ ...webhookPayload, storeGmail: state.settings.storeGmail, emailText: buildOrderEmailText(webhookPayload), pictures: orderPictures(webhookPayload) })
-            }).then(() => window.showToast('تم إرسال الطلب إلى Apps Script بالخلفية')).catch(() => window.showToast('تعذر الاتصال برابط Apps Script', 'error'));
+            sendOrderWebhook(o, state.settings.gmailWebhookUrl).then(() => window.showToast('تم إرسال الطلب إلى Apps Script بالخلفية')).catch(() => window.showToast('تعذر الاتصال برابط Apps Script', 'error'));
         };
         window.openOrderImagesModal = function (id, onlyImages) {
             const o = state.orders.find(x => x.id === id);
@@ -2735,14 +2786,7 @@
                     cloudNote = '<p class="text-[11px] text-amber-700 text-center mt-1">تم حفظ الطلب محلياً لعدم الاتصال بالسحابة حالياً.</p>';
                 }
                 if (state.settings.gmailWebhookUrl) {
-                    const ac = new AbortController();
-                    setTimeout(() => ac.abort(), 30000);
-                    const { paymentProofImage, ...webhookPayload } = cleanOrder;
-                    fetch(state.settings.gmailWebhookUrl, {
-                        method: 'POST', mode: 'no-cors', signal: ac.signal,
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({ ...webhookPayload, storeGmail: state.settings.storeGmail, emailText: buildOrderEmailText(webhookPayload), pictures: orderPictures(webhookPayload) })
-                    }).catch(() => {});
+                    sendOrderWebhook(cleanOrder, state.settings.gmailWebhookUrl).catch(() => {});
                 }
 
                 state.cart = []; syncCartStorage();
@@ -3091,7 +3135,7 @@
             document.getElementById('cust-welcome-name').textContent = c.name || c.email;
             document.getElementById('cust-welcome-meta').textContent = c.email;
             document.getElementById('loyalty-progress-bar').style.width = `${pct}%`;
-            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 16`;
+            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 18`;
 
             const badge = document.getElementById('loyalty-unlocked-badge');
             badge.classList.toggle('hidden', availableGifts <= 0);
@@ -3120,6 +3164,7 @@
                     <div class="text-nl-stone">${escapeHtml(o.date)} • ${escapeHtml((o.items || []).map(i => `${i.name} ×${i.qty}`).join('، '))}</div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="font-extrabold text-nl-roseDark">${formatMoney(o.totalJOD, o.country)} • ${escapeHtml(o.paymentMethod)}${Number(o.codFeeJOD || 0) > 0 ? ` (+${o.codFeeJOD} د.أ استلام)` : ''}</div>
+${trackingHtml(o)}
 ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية مع الطلب: ${escapeHtml(o.giftName)}</div>` : ''}
                         <button type="button" onclick="openOrderImagesModal('${escJsAttr(o.id)}')" class="bg-white border border-nl-border hover:bg-nl-roseSoft text-nl-charcoal text-[10px] font-bold px-2.5 py-1 rounded-full">🖼 صور الطلب</button>
                     </div>
@@ -3304,6 +3349,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
                 </td>
                 <td class="p-3 font-bold">
                     <div>${escapeHtml(o.paymentMethod)}</div>
+${etaControls(o)}
 ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية مع الطلب: ${escapeHtml(o.giftName)}</div>` : ''}
                     <div class="text-nl-roseDark">${formatMoney(o.totalJOD, o.country)}${Number(o.codFeeJOD || 0) > 0 ? ` <span class="text-[10px] font-normal text-nl-stone">(+${o.codFeeJOD} د.أ استلام)</span>` : ''}</div>
                     ${o.txRef ? `<div class="text-[10px] text-nl-stone font-mono">مرجع: ${escapeHtml(o.txRef)}</div>` : ''}
@@ -3343,6 +3389,57 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
                 }
             }
         }
+        // تتبع الطلب: مدة التجهيز ثم مدة التوصيل
+        function timeText(ms) {
+            const h = Math.ceil(ms / 36e5), d = Math.floor(h / 24);
+            return d ? `${d} يوم${h % 24 ? ` و ${h % 24} ساعة` : ''}` : `${h} ساعة`;
+        }
+        function trackingHtml(o) {
+            const box = t => `<div class="border border-nl-border rounded-xl p-2 text-xs font-bold space-y-1">${t}</div>`;
+            if (o.status === 'ملغى') return box('✖ الطلب ملغى');
+            if (o.status === 'تم التسليم') return box('✅ تم تسليم الطلب');
+            if (!o.etaStartMs) return box('🕐 بانتظار تحديد الوقت من المتجر');
+            const prepEnd = o.etaStartMs + Number(o.prepHours || 0) * 36e5, shipEnd = prepEnd + Number(o.shipHours || 0) * 36e5, now = Date.now();
+            const row = (label, left, done) => `<div>${label}: ${left > 0 ? `باقي ${timeText(left)}` : done}</div>`;
+            return box(row('📦 تجهيز الطلب', prepEnd - now, 'اكتمل ✅')
+                + row('🚚 التوصيل', now < prepEnd ? 0 : shipEnd - now, now < prepEnd ? `${timeText(Number(o.shipHours || 0) * 36e5)} بعد التجهيز` : 'متوقع وصوله الآن'));
+        }
+        function etaControls(o) {
+            const field = (id, label, hours) => `<label class="block">${label}<input id="${id}-${escapeHtml(o.id)}" type="number" min="0" value="${hours ? hours / 24 : ''}" step="any" class="w-20 border rounded-lg px-2 py-1 mr-1"> يوم</label>`;
+            return `<div class="text-[11px] space-y-1 pt-1">${field('eta-prep', 'التجهيز', o.prepHours)}${field('eta-ship', 'التوصيل', o.shipHours)}
+                <button type="button" onclick="saveEta('${escJsAttr(o.id)}')" class="border rounded-full px-3 py-1 font-bold">حفظ الوقت</button>${o.etaStartMs ? trackingHtml(o) : ''}</div>`;
+        }
+        window.saveEta = async function (id) {
+            const o = state.orders.find(x => x.id === id); if (!o) return;
+            const days = key => Number(document.getElementById(`${key}-${id}`).value || 0);
+            const prep = days('eta-prep'), ship = days('eta-ship');
+            if (!(prep >= 0 && ship >= 0 && prep + ship > 0)) { window.showToast('أدخل مدة التجهيز أو التوصيل بالأيام', 'warn'); return; }
+            const eta = { prepHours: prep * 24, shipHours: ship * 24, etaStartMs: Date.now() };
+            Object.assign(o, eta); saveLocal(); window.renderAdminOrders();
+            if (isCloudMode && db) { const res = await cloudWrite(setDoc(publicDoc('orders', id), eta, { merge: true }), 'وقت الطلب'); if (!res.ok) return; }
+            window.showToast('تم حفظ وقت الطلب');
+        };
+        window.openTracking = async function () {
+            const uid = state.authUser?.uid || state.userProfile?.id;
+            const mine = state.orders.filter(o => o._localGuest || o.userId === uid || o.userId === state.userProfile?.id)
+                .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)).slice(0, 10);
+            document.getElementById('track-box')?.remove();
+            const box = document.createElement('div');
+            box.id = 'track-box';
+            box.className = 'fixed inset-0 z-[125] bg-black/70 flex items-center justify-center p-4';
+            const draw = () => {
+                box.innerHTML = `<div class="bg-white rounded-2xl p-4 w-full max-w-sm max-h-[85vh] overflow-y-auto space-y-3 text-sm"><b>📍 تتبع طلباتي</b>
+                    ${mine.map(o => `<div class="space-y-1"><div class="font-bold">#${escapeHtml(o.id)} • ${escapeHtml(o.status || '')}</div>${trackingHtml(o)}</div>`).join('') || '<p>لا توجد طلبات على هذا الجهاز.</p>'}
+                    <button type="button" onclick="document.getElementById('track-box').remove()" class="w-full border rounded-full py-2 font-bold">إغلاق</button></div>`;
+            };
+            draw(); document.body.appendChild(box);
+            if (!isCloudMode || !db) return;
+            // جلب آخر تحديث من الإدارة (يعمل أيضاً للزائر على نفس الجهاز)
+            await Promise.all(mine.map(async o => {
+                try { const snap = await getDoc(publicDoc('orders', o.id)); if (snap.exists()) Object.assign(o, snap.data()); } catch (e) {}
+            }));
+            saveLocal(); if (box.isConnected) draw();
+        };
         window.updateOrderStatus = async function (id, st) {
             const o = state.orders.find(x => x.id === id); if (!o) return;
             const prev = o.status;
