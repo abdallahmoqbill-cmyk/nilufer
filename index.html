@@ -494,11 +494,12 @@
                             <div class="sm:col-span-2"><label class="block font-bold mb-1">رابط بوابة الدفع (اختياري — صفحة دفع آمنة https من مزوّد الخدمة)</label><input id="set-pay-url" type="url" dir="ltr" class="w-full border rounded-xl px-3 py-2"></div>
                             <div><label class="block font-bold mb-1">حساب إنستغرام (للتواصل والزر العائم)</label><input id="set-instagram" type="text" dir="ltr" placeholder="@nilferworld" class="w-full border border-nl-border rounded-xl px-3 py-2"></div>
                             <div><label class="block font-bold mb-1">بريد Gmail لإشعارات الطلبات</label><input id="set-gmail" type="email" dir="ltr" class="w-full border border-nl-border rounded-xl px-3 py-2"></div>
-                            <div>
-                                <label class="block font-bold mb-1">الاسم المستعار لـ CliQ (الكليك)</label>
-                                <label class="flex gap-2 mb-2"><input type="checkbox" id="set-gw"> تفعيل بوابة الدفع التلقائية</label>
+                            <div class="text-xs"><label class="flex gap-2 mb-2"><input type="checkbox" id="set-gw"> تفعيل بوابة الدفع التلقائية</label>
 <div class="flex gap-3 mb-2">الدفع عند الاستلام: <label><input type="checkbox" class="set-cod" value="JO"> الأردن</label><label><input type="checkbox" class="set-cod" value="PS"> فلسطين</label><label><input type="checkbox" class="set-cod" value="SY"> سوريا</label></div>
-<input id="set-cliq" type="text" dir="ltr" placeholder="مثال: NILUFER2026" class="w-full border border-nl-border rounded-xl px-3 py-2 font-mono">
+<p class="text-nl-stone mb-2">أموال البطاقات تصل لحسابك البنكي المسجل عند مزود الدفع، وليس من هذه الصفحة.</p></div>
+<div>
+                                <label class="block font-bold mb-1">الاسم المستعار لـ CliQ (الكليك)</label>
+                                <input id="set-cliq" type="text" dir="ltr" placeholder="مثال: NILUFER2026" class="w-full border border-nl-border rounded-xl px-3 py-2 font-mono">
                                 <p class="text-[10px] text-nl-stone mt-0.5">يُعرض للعميل مع زر نسخ مباشر (دون إظهار اسم صاحب الحساب).</p>
                             </div>
                             <div>
@@ -767,6 +768,7 @@
                     <div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 توصيل مجاني للطلبات من 50 د.أ وأكثر</div>
 <textarea id="co-notes" rows="2" placeholder="ملاحظات إضافية (اختياري)..." class="w-full border border-nl-border rounded-xl px-3.5 py-2 text-xs"></textarea>
                 <div id="gw-box" class="hidden space-y-2 text-xs">
+<p class="text-nl-stone">بعد الضغط على «إرسال الطلب» تنتقلين لصفحة المزود الآمنة لإدخال بيانات البطاقة.</p>
 <div id="gw-cards" class="space-y-2"></div>
 <label id="gw-save-row" class="flex gap-2 items-center"><input type="checkbox" id="gw-save"> احفظ البطاقة للدفع السريع في الطلبات القادمة</label>
 <div id="gw-gpay"></div><p id="gw-msg" class="font-bold" role="status"></p></div>
@@ -4314,7 +4316,7 @@ async function run(name, data, btn) {
     const r = await call(name, { ...payload(), ...data });
     watch(r.orderId);
     if (r.redirectUrl) location.assign(r.redirectUrl);
-  } catch (e) { msg(e.message || 'حدث خطأ'); }
+  } catch (e) { msg(/internal|not-found/.test(e.code || '') ? 'الدفع الإلكتروني غير متاح حالياً. اختاري طريقة أخرى أو تواصلي معنا.' : (e.message || 'حدث خطأ')); }
   finally { btn.disabled = false; }
 }
 function cards() {
