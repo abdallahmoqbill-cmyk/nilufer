@@ -765,7 +765,8 @@
                 <div id="card-details-box" class="hidden bg-nl-roseSoft/50 border border-nl-rose/30 rounded-2xl p-4 text-xs space-y-1">
                     <div class="font-bold">بعد إرسال الطلب يظهر زر «ادفعي الآن» وينقلك إلى صفحة دفع آمنة لإدخال بيانات البطاقة.</div>
                 </div>
-                    <div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 توصيل مجاني للطلبات من 50 د.أ وأكثر</div>
+                    <div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚🎁 طلبات 50 د.أ وأكثر: توصيل مجاني + هدية من اختيارك</div>
+<div id="co-gift-box" class="hidden space-y-2 text-xs"></div>
 <textarea id="co-notes" rows="2" placeholder="ملاحظات إضافية (اختياري)..." class="w-full border border-nl-border rounded-xl px-3.5 py-2 text-xs"></textarea>
                 <div id="gw-box" class="hidden space-y-2 text-xs">
 <p class="text-nl-stone">بعد الضغط على «إرسال الطلب» تنتقلين لصفحة المزود الآمنة لإدخال بيانات البطاقة.</p>
@@ -2245,7 +2246,7 @@
                 }).join('');
                 const c = getCountryCfg();
                 footer.innerHTML = `
-<div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 توصيل مجاني للطلبات من 50 د.أ وأكثر</div>
+<div class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚🎁 طلبات 50 د.أ وأكثر: توصيل مجاني + هدية من اختيارك</div>
                     <div class="flex justify-between text-xs text-nl-stone"><span>المجموع الفرعي:</span><span>${formatMoney(sub)}</span></div>
                     <div class="flex justify-between text-xs text-nl-stone"><span>التوصيل (${c.name}):</span><span>${Math.round(sub * 100) / 100 >= 50 ? 'مجاني' : formatShipping(c.code)}</span></div>
                     <div class="text-[10px] text-nl-stone/90 bg-white border border-nl-border rounded-lg px-2.5 py-1">ملاحظة: يُضاف +${COD_FEE_JOD} د.أ عند اختيار الدفع عند الاستلام.</div>
@@ -2358,7 +2359,19 @@
             renderCheckoutSummary(code);
         };
 
+        function availableGifts50() { return state.gifts.filter(g => g.stock === undefined || Number(g.stock) > 0); }
+        function drawCheckoutGift() {
+            const box = document.getElementById('co-gift-box');
+            const sub = state.cart.reduce((sum, ci) => {
+                const p = state.products.find(x => x.id === ci.productId);
+                return p ? sum + unitPrice(p, ci.choice || ci.choices?.[0]) * ci.qty : sum;
+            }, 0);
+            const gifts = Math.round(sub * 100) / 100 >= 50 ? availableGifts50() : [];
+            box.classList.toggle('hidden', !gifts.length);
+            box.innerHTML = !gifts.length ? '' : '<b>🎁 اختر هديتك المجانية</b>' + gifts.map(g => `<label class="flex items-center gap-3 border rounded-xl p-2 font-bold cursor-pointer"><input type="radio" name="orderGift" value="${escapeHtml(g.id)}"><span class="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0">${renderMedia(g.image, g.name)}</span>${escapeHtml(g.name)}</label>`).join('');
+        }
         window.openCheckoutModal = function () {
+            drawCheckoutGift();
             clampCartToStock(true);
             if (!state.cart.length) { window.showToast('السلة فارغة حالياً', 'warn'); return; }
             ['err-co-name', 'err-co-phone', 'err-co-area', 'err-co-proof'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
@@ -2452,6 +2465,7 @@
                 itemsLines,
                 ``,
                 `طريقة الدفع: ${o.paymentMethod || ''}`,
+                ...(o.giftName ? [`هدية مع الطلب: ${o.giftName}`] : []),
                 o.txRef ? `رقم مرجع التحويل: ${o.txRef}` : '',
                 (o.paymentProofImage || o.hasPaymentProof) ? `صورة التحويل: مرفقة داخل لوحة الإدارة (قسم الطلبات)` : '',
                 `المجموع الفرعي: ${formatMoney(sub, o.country)}`,
@@ -2659,7 +2673,14 @@
                 if (estimateDocBytes(cleanOrder) > MAX_DOC_BYTES) {
                     cleanOrder.items = cleanOrder.items.map(it => ({ ...it, image: (it.image && it.image.startsWith('data:')) ? '' : it.image }));
                 }
-                if (!checkDocSizeOk(cleanOrder, 'الطلب')) return;
+                if (Math.round(sub * 100) / 100 >= 50 && availableGifts50().length) {
+                const picked = document.querySelector('input[name="orderGift"]:checked')?.value;
+                const gift = availableGifts50().find(g => g.id === picked);
+                if (!gift) { window.showToast('اختر هديتك المجانية أولاً', 'warn'); document.getElementById('co-gift-box').scrollIntoView({ block: 'center' }); return; }
+                cleanOrder.giftId = gift.id;
+                cleanOrder.giftName = gift.name;
+            }
+            if (!checkDocSizeOk(cleanOrder, 'الطلب')) return;
             const orderDoc = { ...cleanOrder, _pendingSync: true, ...(isGuest ? { _localGuest: true } : {}) };
                 state.orders.unshift(orderDoc);
                 saveLocal();
@@ -2705,7 +2726,7 @@
                     </div>
                     ${orderDoc.paymentMethod.includes('بطاقة') && /^https:/i.test(state.settings.paymentUrl || '') ? `<a href="${escapeHtml(state.settings.paymentUrl)}" target="_blank" rel="noopener" class="block text-center bg-nl-rose text-white font-extrabold py-3 rounded-full">ادفعي الآن</a><p class="text-center text-[11px]">اكتبي رقم الطلب #${escapeHtml(orderId)} والمبلغ في صفحة الدفع.</p>` : ''}`;
                 document.getElementById('gmail-modal-heading').textContent = 'تم استلام طلبك بنجاح';
-                document.getElementById('gmail-modal-body').innerHTML = extraSuccess + `<button type="button" onclick="closeGmailModal(); openOrderImagesModal('${escJsAttr(orderId)}', true)" class="w-full border border-nl-border rounded-full py-3 font-bold">🖼 عرض صور الطلب والإيصال</button>`;
+                document.getElementById('gmail-modal-body').innerHTML = extraSuccess + (orderDoc.giftName ? `<div class="font-bold text-emerald-700 text-center">🎁 هديتك: ${escapeHtml(orderDoc.giftName)}</div>` : '') + `<button type="button" onclick="closeGmailModal(); openOrderImagesModal('${escJsAttr(orderId)}', true)" class="w-full border border-nl-border rounded-full py-3 font-bold">🖼 عرض صور الطلب والإيصال</button>`;
                 document.getElementById('gmail-modal').classList.remove('hidden');
             } finally {
                 btn.disabled = false; btn.textContent = 'إرسال الطلب';
@@ -3034,7 +3055,7 @@
             document.getElementById('cust-welcome-name').textContent = c.name || c.email;
             document.getElementById('cust-welcome-meta').textContent = c.email;
             document.getElementById('loyalty-progress-bar').style.width = `${pct}%`;
-            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 12`;
+            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 13`;
 
             const badge = document.getElementById('loyalty-unlocked-badge');
             badge.classList.toggle('hidden', availableGifts <= 0);
@@ -3063,6 +3084,7 @@
                     <div class="text-nl-stone">${escapeHtml(o.date)} • ${escapeHtml((o.items || []).map(i => `${i.name} ×${i.qty}`).join('، '))}</div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="font-extrabold text-nl-roseDark">${formatMoney(o.totalJOD, o.country)} • ${escapeHtml(o.paymentMethod)}${Number(o.codFeeJOD || 0) > 0 ? ` (+${o.codFeeJOD} د.أ استلام)` : ''}</div>
+${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية مع الطلب: ${escapeHtml(o.giftName)}</div>` : ''}
                         <button type="button" onclick="openOrderImagesModal('${escJsAttr(o.id)}')" class="bg-white border border-nl-border hover:bg-nl-roseSoft text-nl-charcoal text-[10px] font-bold px-2.5 py-1 rounded-full">🖼 صور الطلب</button>
                     </div>
                 </div>`).join('') : '<p class="text-xs text-nl-stone text-center py-6">لا توجد طلبات مسجّلة على حسابك بعد.</p>';
@@ -3246,6 +3268,7 @@
                 </td>
                 <td class="p-3 font-bold">
                     <div>${escapeHtml(o.paymentMethod)}</div>
+${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية مع الطلب: ${escapeHtml(o.giftName)}</div>` : ''}
                     <div class="text-nl-roseDark">${formatMoney(o.totalJOD, o.country)}${Number(o.codFeeJOD || 0) > 0 ? ` <span class="text-[10px] font-normal text-nl-stone">(+${o.codFeeJOD} د.أ استلام)</span>` : ''}</div>
                     ${o.txRef ? `<div class="text-[10px] text-nl-stone font-mono">مرجع: ${escapeHtml(o.txRef)}</div>` : ''}
                     ${hasProof ? `<button type="button" onclick="openLightbox('${escJsAttr(o.paymentProofImage)}', 'إيصال تحويل طلب #${escJsAttr(o.id)}')" class="mt-1 inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full">📎 صورة التحويل</button>` : ''}
@@ -4335,7 +4358,8 @@ const member = () => !!(state.authUser && !state.authUser.isAnonymous);
 let cardsUnsub, orderUnsub;
 const msg = t => { $('gw-msg').textContent = t; };
 const payload = () => ({
-  cart: state.cart.map(c => ({ productId: c.productId, qty: c.qty, choice: c.choice || c.choices?.[0] || '', details: c.choiceDetails || '' })),
+  giftId: document.querySelector('input[name="orderGift"]:checked')?.value || '',
+ cart: state.cart.map(c => ({ productId: c.productId, qty: c.qty, choice: c.choice || c.choices?.[0] || '', details: c.choiceDetails || '' })),
   customer: Object.fromEntries(['name','phone','phoneCode','country','gov','area','addr2','notes'].map(k =>
     [k, $('co-' + (k === 'phoneCode' ? 'phone-code' : k)).value.trim()]))
 });
