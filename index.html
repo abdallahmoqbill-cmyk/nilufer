@@ -1366,6 +1366,31 @@
             for (let i = 0; i < n; i++) bytes[44 + i] = 128 + Math.round(100 * Math.sin(2 * Math.PI * notes[i / len | 0] * i / rate) * (1 - (i % len) / len));
             return 'data:audio/wav;base64,' + btoa(String.fromCharCode(...bytes));
         })());
+        // الهدية مع الطلبية العاشرة: طلب مفتوح يكمل العدد
+        function giftOrder() {
+            const c = state.userProfile; if (!c) return null;
+            const target = Math.max(1, Number(state.settings.loyaltyTarget || 10));
+            if (giftProgress(c) < target - 1) return null;
+            const used = new Set(state.loyaltyClaims.filter(x => x.userId === c.id && x.status !== 'مرفوض').flatMap(x => x.orderIds || []));
+            return state.orders.filter(o => o.userId === c.id && !['ملغى', 'تم التسليم'].includes(o.status) && !used.has(o.id))
+                .sort((x, y) => (y.createdAtMs || 0) - (x.createdAtMs || 0))[0] || null;
+        }
+        function offerGift() {
+            const order = giftOrder();
+            const gifts = state.gifts.filter(g => g.stock === undefined || Number(g.stock) > 0);
+            if (!order || !gifts.length) return;
+            const box = document.createElement('div');
+            box.id = 'gift-picker';
+            box.className = 'fixed inset-0 z-[130] bg-black/70 flex items-center justify-center p-4';
+            box.innerHTML = `<div class="bg-white rounded-2xl p-4 w-full max-w-sm max-h-[85vh] overflow-y-auto space-y-3 text-sm"><b>🎁 اختر هديتك، بتوصلك مع هذا الطلب بدون أجرة توصيل</b>
+                ${gifts.map(g => `<button type="button" onclick="pickGift('${escJsAttr(g.id)}')" class="w-full flex items-center gap-3 border rounded-xl p-2 font-bold"><span class="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">${renderMedia(g.image, g.name)}</span>${escapeHtml(g.name)}</button>`).join('')}
+                <button type="button" onclick="document.getElementById('gift-picker').remove()" class="w-full border rounded-full py-2">لاحقاً</button></div>`;
+            document.body.appendChild(box);
+        }
+        window.pickGift = function (id) {
+            document.getElementById('gift-picker')?.remove();
+            window.claimGift(id);
+        };
         function freshOrders(c) {
             const marks = state.claimsLoaded
                 ? state.loyaltyClaims.filter(x => x.userId === c.id && x.status !== 'مرفوض').map(x => ({ at: x.createdAtMs || 0, ids: x.orderIds, adj: x.adjAt }))
@@ -2670,6 +2695,7 @@
                 document.getElementById('co-notes').value = '';
                 window.closeCheckoutModal();
                 renderAll(); playSound([523, 659, 784, 1047]);
+                setTimeout(offerGift, 300);
 
                 const extraSuccess = `
                     <div class="p-4 bg-emerald-50 text-emerald-800 rounded-2xl font-bold text-center space-y-1">
@@ -2841,6 +2867,14 @@
             const target = Math.max(1, Number(state.settings.loyaltyTarget || 10));
             const comp = getCustomerCompletedCount(state.userProfile.id);
             const claimed = usedGifts(state.userProfile);
+            const link = giftOrder();
+            if (link) {
+                if (!confirm(`إرسال "${gift.name}" مع الطلب #${link.id} بدون أجرة توصيل؟`)) return;
+                state.linkOrder = link;
+                document.getElementById('gc-gift-id').value = gift.id;
+                window.submitGiftClaim({ preventDefault() {} });
+                return;
+            }
             if (giftProgress(state.userProfile) < target) { window.showToast('لم تكمل عدد الطلبات المطلوب بعد.', 'warn'); return; }
 
             ['err-gc-name', 'err-gc-phone', 'err-gc-area'].forEach(id => document.getElementById(id).classList.add('hidden'));
@@ -2868,25 +2902,27 @@
         window.submitGiftClaim = async function (e) {
             e.preventDefault();
             if (!state.userProfile) return;
+            const link = state.linkOrder; state.linkOrder = null;
+            const val = (id, key) => link ? String(link[key] || '') : document.getElementById(id).value;
             ['err-gc-name', 'err-gc-phone', 'err-gc-area'].forEach(id => document.getElementById(id).classList.add('hidden'));
-            const name = document.getElementById('gc-name').value.trim();
-            const phone = document.getElementById('gc-phone').value.replace(/\D/g, '');
-            const area = document.getElementById('gc-area').value.trim();
+            const name = val('gc-name', 'name').trim();
+            const phone = val('gc-phone', 'phone').replace(/\D/g, '');
+            const area = val('gc-area', 'area').trim();
             let valid = true;
             if (name.split(/\s+/).filter(Boolean).length < 3) { document.getElementById('err-gc-name').classList.remove('hidden'); valid = false; }
             if (phone.length < 7) { document.getElementById('err-gc-phone').classList.remove('hidden'); valid = false; }
             if (area.length < 2) { document.getElementById('err-gc-area').classList.remove('hidden'); valid = false; }
-            if (!valid) return;
+            if (!link && !valid) return;
 
             const giftId = document.getElementById('gc-gift-id').value;
             const gift = state.gifts.find(g => g.id === giftId); if (!gift) return;
             const target = Math.max(1, Number(state.settings.loyaltyTarget || 10));
             const comp = getCustomerCompletedCount(state.userProfile.id);
             const claimed = usedGifts(state.userProfile);
-            if (giftProgress(state.userProfile) < target) { window.showToast('لم تكمل عدد الطلبات المطلوب بعد.', 'warn'); return; }
-            const gcCountry = document.getElementById('gc-country').value;
-            const gcGov = document.getElementById('gc-gov').value;
-            if (!isCountryEnabled(gcCountry) || !getEnabledGovs(gcCountry).includes(gcGov)) {
+            if (!link && giftProgress(state.userProfile) < target) { window.showToast('لم تكمل عدد الطلبات المطلوب بعد.', 'warn'); return; }
+            const gcCountry = val('gc-country', 'country');
+            const gcGov = val('gc-gov', 'gov');
+            if (!link && (!isCountryEnabled(gcCountry) || !getEnabledGovs(gcCountry).includes(gcGov))) {
                 window.showToast('التوصيل غير متاح حالياً إلى الدولة أو المحافظة المختارة.', 'error');
                 return;
             }
@@ -2902,21 +2938,22 @@
                     userName: name,
                     name,
                     userEmail: state.userProfile.email || '',
-                    phoneCode: document.getElementById('gc-phone-code').value,
+                    phoneCode: val('gc-phone-code', 'phoneCode'),
                     phone,
-                    country: document.getElementById('gc-country').value,
-                    gov: document.getElementById('gc-gov').value,
+                    country: val('gc-country', 'country'),
+                    gov: val('gc-gov', 'gov'),
                     area,
-                    addr2: document.getElementById('gc-addr2').value.trim(),
-                    notes: document.getElementById('gc-notes').value.trim(),
+                    addr2: val('gc-addr2', 'addr2').trim(),
+                    notes: val('gc-notes', 'notes').trim(),
                     giftId: gift.id,
                     giftName: gift.name,
                     giftImage: (giftImgSafe && estimateDocBytes({ g: giftImgSafe }) < 180000) ? giftImgSafe : '',
                     status: 'بانتظار التأكيد',
                 atCount: comp,
-                orderIds: currentMark(state.userProfile).ids,
+                orderId: link?.id || '',
+                orderIds: currentMark(state.userProfile).ids.concat(link ? link.id : []),
                 adjAt: loyaltyAdj(state.userProfile),
-                purchases: freshOrders(state.userProfile).list
+                purchases: freshOrders(state.userProfile).list.concat(link || [])
                     .flatMap(o => (o.items || []).map(i => ({ productId: i.productId, name: i.name, qty: i.qty })))
             };
                 if (!isCloudMode || !db) { window.showToast('لا يوجد اتصال، لم يُرسل طلب الهدية. حاول مرة أخرى.', 'error'); return; }
@@ -2990,14 +3027,14 @@
             retryClaim(c);
             const comp = getCustomerCompletedCount(c.id);
             const claimed = usedGifts(c);
-                        const availableGifts = Math.floor(giftProgress(c) / target);
+                        const availableGifts = c.id === state.userProfile?.id && giftOrder() ? 1 : Math.floor(giftProgress(c) / target);
             const filledStamps = Math.min(target, giftProgress(c));
             const pct = Math.min(100, (filledStamps / target) * 100);
 
             document.getElementById('cust-welcome-name').textContent = c.name || c.email;
             document.getElementById('cust-welcome-meta').textContent = c.email;
             document.getElementById('loyalty-progress-bar').style.width = `${pct}%`;
-            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 11`;
+            document.getElementById('loyalty-status-text').textContent = `${filledStamps} من أصل ${target} نقاط في الدورة الحالية • نسخة 12`;
 
             const badge = document.getElementById('loyalty-unlocked-badge');
             badge.classList.toggle('hidden', availableGifts <= 0);
@@ -3252,6 +3289,13 @@
             const prev = o.status;
             const shouldDeduct = ['قيد التجهيز', 'تم الشحن', 'تم التسليم'].includes(st) && !o.stockDeducted;
             const shouldRestore = st === 'ملغى' && !!o.stockDeducted;
+            if (st === 'ملغى') {
+                // إلغاء الطلب يلغي الهدية المرتبطة به وترجع النقاط
+                state.loyaltyClaims.filter(x => x.orderId === id && x.status !== 'مرفوض').forEach(x => {
+                    x.status = 'مرفوض';
+                    if (isCloudMode && db) cloudWrite(setDoc(publicDoc('loyaltyClaims', x.id), { status: 'مرفوض' }, { merge: true }), 'إلغاء الهدية');
+                });
+            }
 
             if (shouldDeduct) {
                 const shortage = (o.items || []).find(item => {
@@ -3842,6 +3886,7 @@
                                     <span class="text-[10px] text-nl-stone">${escapeHtml(cl.date || '')}</span>
                                 </div>
                                 <div>الهدية: <span class="text-nl-roseDark font-extrabold">${escapeHtml(cl.giftName)}</span></div>
+                                ${cl.orderId ? `<div class="font-bold text-emerald-700">📦 تُرسل مع الطلب #${escapeHtml(cl.orderId)} — بدون توصيل</div>` : ''}
                                 <div class="flex flex-wrap gap-1">${(cl.purchases || []).map(i => `<figure class="w-16 text-[9px]"><div class="w-16 h-16 rounded-lg overflow-hidden border">${renderMedia(state.products.find(x => x.id === i.productId)?.images?.[0] || 'svg:serum', i.name)}</div>${escapeHtml(i.name)} ×${Number(i.qty)}</figure>`).join('')}</div>
                                 ${fullPhone ? `<div class="flex flex-wrap items-center gap-2">
                                     <span>الهاتف: <a href="tel:${escapeHtml(fullPhone)}" dir="ltr" class="font-mono font-bold text-nl-charcoal hover:text-nl-roseDark">${escapeHtml(fullPhone)}</a></span>
