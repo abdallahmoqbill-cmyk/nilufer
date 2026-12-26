@@ -51,6 +51,7 @@
 <style>#floating-wa-link{display:none!important}.goog-te-banner-frame,iframe.skiptranslate{display:none!important}body{top:0!important}</style>
 <meta name="description" content="Nilufer نيلوفر: متجر عناية بالبشرة والجسم وإكسسوارات في الأردن وفلسطين وسوريا.">
 <link rel="canonical" href="https://abdallahmoqbill-cmyk.github.io/nilufer/">
+<style>body:not(.cookie-banner-open) #floating-ig-link{bottom:4.6rem}@media(min-width:640px){body:not(.cookie-banner-open) #floating-ig-link{bottom:1rem}}</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -131,7 +132,7 @@
                 <span class="font-extrabold text-nl-charcoal">⚙️ الإعدادات <span id="drawer-brand-name">Nilufer</span></span>
                 <button type="button" onclick="closeMobileDrawer()" class="w-8 h-8 rounded-full bg-white border font-bold">&times;</button>
             </div>
-            <div class="overflow-y-auto flex-1"><div id="drawer-settings" class="p-3 space-y-1 text-sm border-b border-nl-border"></div><div id="mobile-drawer-cats" class="p-3 space-y-1"></div></div>
+            <div class="overflow-y-auto flex-1"><div id="drawer-settings" class="p-3 space-y-1 text-sm border-b border-nl-border"></div><b class="block px-4 pt-3">الأقسام</b><div id="mobile-drawer-cats" class="p-3 space-y-1"></div></div>
             <div class="p-4 border-t border-nl-border space-y-2 text-xs">
                 <button type="button" onclick="closeMobileDrawer(); switchView('customer');" class="w-full bg-nl-goldSoft border border-nl-gold/50 font-bold py-2.5 rounded-xl">🎁 برنامج الولاء (<span class="loyalty-target-span">10</span> طلبات = هدية)</button>
                 <button type="button" onclick="closeMobileDrawer(); switchView('admin');" class="w-full bg-nl-charcoal text-white font-bold py-2.5 rounded-xl">لوحة الإدارة</button>
@@ -478,6 +479,7 @@
 <div id="of-tiers" class="grid gap-1"></div>
 <b>بكج جاهز</b><input id="of-pname" placeholder="اسم البكج" class="border rounded-xl px-3 py-2"><select id="of-pids" multiple size="4" class="border rounded-xl px-3 py-2"></select><input id="of-ppct" type="number" placeholder="خصم البكج %" class="border rounded-xl px-3 py-2"><button type="button" onclick="addPack()" class="border rounded-full px-3 py-1.5 font-bold">إضافة البكج</button><div id="of-packs" class="flex flex-wrap gap-2"></div>
 <b>عرض القسم: اشترِ عدداً من قسم وخذ خصماً عليه</b><span>اختر الأقسام:</span><div id="of-cats" class="flex flex-wrap gap-2"></div><select id="of-btype" class="border rounded-xl px-3 py-2"><option value="qty">الشرط: كمية (عدد منتجات)</option><option value="amount">الشرط: مبلغ (د.أ)</option></select><input id="of-qty" type="number" placeholder="الكمية أو المبلغ حسب الشرط" class="border rounded-xl px-3 py-2"><input id="of-bpct" type="number" placeholder="نسبة الخصم %" class="border rounded-xl px-3 py-2"><button type="button" onclick="addBundle()" class="border rounded-full px-3 py-1.5 font-bold">إضافة عرض الأقسام</button><div id="of-bundles" class="flex flex-wrap gap-2"></div>
+<b>النقاط المطلوبة للترقية</b><input id="of-reftarget" type="number" min="1" placeholder="1000" class="border rounded-xl px-3 py-2">
 <b>نقاط كل صديقة تستخدم الكود</b><input id="of-refpts" type="number" min="1" placeholder="50" class="border rounded-xl px-3 py-2">
 <b>سعر تغليف الهدية (د.أ)</b><input id="of-wrap" type="number" step="any" placeholder="فارغ = بدون تغليف" class="border rounded-xl px-3 py-2"><button type="button" onclick="saveOffers()" class="border rounded-full px-3 py-1.5 font-bold">حفظ العروض</button></div></details>
 <div class="flex flex-wrap gap-2 mb-4"><button type="button" onclick="salesSummary()" class="border border-nl-border rounded-full px-3 py-2 text-xs font-bold">📊 ملخص المبيعات</button><button type="button" onclick="exportOrdersCsv()" class="border border-nl-border rounded-full px-3 py-2 text-xs font-bold">🚚 ملف شركة التوصيل (PDF)</button></div>
@@ -1505,6 +1507,11 @@
                 return { ok: false, error: err };
             }
         }
+        function showCloudProblem(label, err) {
+            let box = document.getElementById('nl-cloud-problem');
+            if (!box) { box = document.createElement('div'); box.id = 'nl-cloud-problem'; box.dir = 'rtl'; box.style.cssText = 'position:sticky;top:0;z-index:90;background:#fde8e8;color:#8a1c1c;padding:10px;font:bold 13px sans-serif;text-align:center'; document.body.prepend(box); }
+            box.textContent = `مشكلة اتصال بالمتجر (${label}): ${err?.code || err?.message || 'غير معروف'}`;
+        }
         function handleSnapshotError(label, err) {
             setSyncStatus('warn', 'قراءة محلية (خطأ Firestore)');
             if (!cloudWarnShown) {
@@ -1698,6 +1705,9 @@
                     if (user) window.syncPendingOrders(true);
                 });
 
+                try { await auth.authStateReady(); if (!auth.currentUser && !authActionInFlight) await signInAnonymously(auth); }
+                catch (e) { showCloudProblem('تسجيل الزائر', e); }
+
                 // PUBLIC LISTENERS ONLY (settings, products, gifts, live_code)
                 onSnapshot(publicDoc('settings', 'store'), snap => {
                     if (snap.exists()) {
@@ -1722,7 +1732,7 @@
                         state.products = state.products.filter((x, i) => !(pend[x.id] === x && cloudIds.has(x.id)));
                         saveLocal(); renderAll();
                     }
-                }, err => handleSnapshotError('المنتجات', err));
+                }, err => { handleSnapshotError('المنتجات', err); showCloudProblem('المنتجات', err); });
 
                 onSnapshot(publicCol('gifts'), snap => {
                     if (!snap.empty || !snap.metadata.fromCache) {
@@ -2293,7 +2303,7 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
                     <div class="flex justify-between text-xs text-nl-stone"><span>المجموع الفرعي:</span><span>${formatMoney(sub)}</span></div>
                     <div class="flex justify-between text-xs text-nl-stone"><span>التوصيل (${c.name}):</span><span>${Math.round(sub * 100) / 100 >= 50 ? 'مجاني' : formatShipping(c.code)}</span></div>
                     <div class="text-[10px] text-nl-stone/90 bg-white border border-nl-border rounded-lg px-2.5 py-1">ملاحظة: يُضاف +${COD_FEE_JOD} د.أ عند اختيار الدفع عند الاستلام.</div>
-                    ${orderExtras(sub).discountJOD ? `<div class="flex justify-between text-xs text-emerald-700 font-bold"><span>✅ تم الخصم: ${escapeHtml(orderExtras(sub).discountReason)}</span><span>-${formatMoney(orderExtras(sub).discountJOD)}</span></div>` : ''}
+                    ${orderExtras(sub).discountJOD ? `<div class="text-xs text-emerald-700 font-bold">${orderExtras(sub).discountLines.map(l => `<div class="flex justify-between"><span>✅ ${escapeHtml(l.label)}</span><span>-${formatMoney(l.jod)}</span></div>`).join('')}</div>` : ''}
                     <div class="flex justify-between font-extrabold pt-1 border-t"><span>الإجمالي مع التوصيل:</span><span class="text-nl-roseDark">${formatMoney(sub + shipFee(c, sub) - orderExtras(sub).discountJOD + orderExtras(sub).wrapFeeJOD)}</span></div>
                     <button type="button" onclick="closeCartDrawer(); openCheckoutModal();" class="w-full bg-nl-rose hover:bg-nl-roseDark text-white font-extrabold py-3 rounded-full">متابعة للدفع</button>`;
             }
@@ -2483,11 +2493,11 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
             }
             document.getElementById('co-summary-box').innerHTML = `
                 <div class="flex justify-between"><span>المجموع الفرعي:</span><strong>${formatMoney(sub, code)}</strong></div>
-                <div class="flex justify-between"><span>التوصيل (${c.name}):</span><strong>${shipFee(c, sub) === 0 ? 'مجاني 🎉' : formatMoney(c.shippingJOD, code)}</strong></div>
-                ${shipFee(c, sub) === 0 ? '<div class="text-emerald-700 font-bold">✅ صار التوصيل مجاني لأن طلبك ${formatMoney(50, code)} أو أكثر</div>' : `<div class="text-nl-stone">باقي ${formatMoney(Math.max(0, 50 - sub), code)} للتوصيل المجاني</div>`}
+                <div class="flex justify-between"><span>التوصيل (${c.name}):</span><strong>${shipFee(c, sub) === 0 ? 'توصيل مجاني' : formatMoney(c.shippingJOD, code)}</strong></div>
+                ${shipFee(c, sub) === 0 ? '' : `<div class="text-nl-stone">باقي ${formatMoney(Math.max(0, 50 - sub), code)} للتوصيل المجاني</div>`}
                 ${x.couponCode ? `<div>🏷️ كود الخصم: <b>${escapeHtml(x.couponCode)}</b></div>` : ''}
                 ${x.refCode ? `<div>👯 كود صديقة: <b>${escapeHtml(x.refCode)}</b> (بيعطي صاحبته ${perFriend()} نقطة بعد التسليم)</div>` : ''}
-                ${x.discountJOD ? `<div class="flex justify-between text-emerald-700"><span>✅ تم الخصم: ${escapeHtml(x.discountReason)}</span><strong>-${formatMoney(x.discountJOD, code)}</strong></div>` : ''}
+                ${x.discountJOD ? `<div class="text-emerald-700">${x.discountLines.map(l => `<div class="flex justify-between"><span>✅ ${escapeHtml(l.label)}</span><strong>-${formatMoney(l.jod, code)}</strong></div>`).join('')}</div>` : ''}
                 ${x.wrapFeeJOD ? `<div class="flex justify-between"><span>تغليف الهدية:</span><strong>+${formatMoney(x.wrapFeeJOD, code)}</strong></div>` : ''}
                 ${codFee > 0 ? `<div class="flex justify-between text-nl-roseDark"><span>رسوم الدفع عند الاستلام:</span><strong>+${formatMoney(codFee, code)}</strong></div>` : ''}
                 <div class="flex justify-between border-t pt-1 font-extrabold text-nl-roseDark"><span>المبلغ المطلوب:</span><span>${formatMoney(total, code)}</span></div>`;
@@ -3209,7 +3219,7 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
             const tab = state.ordersTab || 'open';
             const shown = myOrders.filter(o => tab === 'open' ? o.status !== 'تم التسليم' : o.status === 'تم التسليم').sort((x, y) => (y.createdAtMs || 0) - (x.createdAtMs || 0));
             document.getElementById('customer-orders-list').innerHTML = `<div class="grid grid-cols-4 gap-1">${[['open', 'الحالية'], ['done', 'المكتملة'], ['rate', '⭐ التقييم'], ['codes', '🏷️ أكوادي']].map(([k, t]) => `<button type="button" onclick="showOrdersTab('${k}')" class="rounded-full border py-2 text-xs font-bold ${tab === k ? 'bg-nl-rose text-white' : 'bg-white'}">${t}</button>`).join('')}</div>`
-                + (tab === 'codes' ? `<div class="rounded-xl border p-3 text-xs space-y-2">كود دعوتك: <b dir="ltr">${escapeHtml(c.id.slice(0, 8).toUpperCase())}</b><div>نقاطك: <b>${myPoints(c)}</b> من 1000</div>${myOrders.map(o => { const t = window.orderCodes(o, false, 'codes'); return t ? `<div class="border-t pt-1">طلب #${escapeHtml(o.id)}${t}</div>` : ''; }).join('')}</div>` : shown.map(o => tab === 'rate' ? window.reviewForm(o) : `
+                + (tab === 'codes' ? `<div class="rounded-xl border p-3 text-xs space-y-2">كود دعوتك: <b dir="ltr">${escapeHtml(c.id.slice(0, 8).toUpperCase())}</b><div>نقاطك: <b>${myPoints(c)}</b> من ${refTarget()}</div>${myOrders.map(o => { const t = window.orderCodes(o, false, 'codes'); return t ? `<div class="border-t pt-1">طلب #${escapeHtml(o.id)}${t}</div>` : ''; }).join('')}</div>` : shown.map(o => tab === 'rate' ? window.reviewForm(o) : `
                     <div class="border border-nl-border rounded-2xl p-3 text-xs space-y-1.5 bg-nl-cream/30">
                         <div class="flex justify-between items-center font-bold">
                             <span>طلب #${escapeHtml(o.id)}</span>
@@ -3457,10 +3467,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             if (o.status === 'ملغى') return box('✖ الطلب ملغى');
             if (o.status === 'تم التسليم') return box('✅ تم تسليم الطلب');
             if (!o.etaStartMs) return box('🕐 بانتظار تحديد الوقت من المتجر');
-            const prepEnd = o.etaStartMs + Number(o.prepHours || 0) * 36e5, shipEnd = prepEnd + Number(o.shipHours || 0) * 36e5, now = Date.now();
-            const row = (label, left, done) => `<div>${label}: ${left > 0 ? `باقي ${timeText(left)}` : done}</div>`;
-            return box(row('📦 تجهيز الطلب', prepEnd - now, 'اكتمل ✅')
-                + row('🚚 التوصيل', now < prepEnd ? 0 : shipEnd - now, now < prepEnd ? `${timeText(Number(o.shipHours || 0) * 36e5)} بعد التجهيز` : 'متوقع وصوله الآن'));
+            return box(`<div>📦 تجهيز الطلب: ${timeText(Number(o.prepHours || 0) * 36e5)}</div><div>🚚 التوصيل: ${timeText(Number(o.shipHours || 0) * 36e5)}</div>`);
         }
         function etaControls(o) {
             const field = (id, label, hours) => `<label class="block">${label}<input id="${id}-${escapeHtml(o.id)}" type="number" min="0" value="${hours ? hours / 24 : ''}" step="any" class="w-20 border rounded-lg px-2 py-1 mr-1"> يوم</label>`;
@@ -3515,25 +3522,23 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             const help = document.getElementById('floating-wa-link')?.href;
             document.getElementById('drawer-settings').innerHTML = item('account', '👤 حسابي') + item('orders', '📦 طلباتي') + item('favs', '♡ المفضلة')
                 + `<div class="flex gap-2"><button type="button" onclick="setLang('ar')" class="flex-1 border rounded-xl p-2 font-bold">عربي</button><button type="button" onclick="setLang('en')" class="flex-1 border rounded-xl p-2 font-bold">English</button></div>`
-                + `<div class="flex gap-2">${[['JO', 'الأردن'], ['SY', 'سوريا'], ['PS', 'فلسطين']].map(([k, t]) => `<button type="button" onclick="setCountry('${k}'); drawSettings()" class="flex-1 border rounded-xl p-2 ${state.country === k ? 'bg-nl-rose text-white' : ''}">${t}</button>`).join('')}</div>`
                 + (help ? `<a href="${escapeHtml(help)}" target="_blank" rel="noopener" class="block px-4 py-2.5 font-bold">💬 شكاوى واقتراحات</a>` : '')
+                + '<a href="https://instagram.com/nilferworld" target="_blank" rel="noopener" class="block px-4 py-2.5 font-bold">📸 تابعونا على صفحتنا على الانستغرام</a>'
+                + '<button type="button" onclick="googleLogin()" class="w-full text-right rounded-xl px-4 py-2.5 font-bold hover:bg-nl-cream">🔵 المتابعة بحساب Google</button>'
                 + item('share', '🔗 مشاركة الموقع') + item('pay', '💳 طريقة الدفع') + item('install', '📲 تثبيت التطبيق') + item('switch', '🔁 تبديل الحساب') + item('logout', '🚪 تسجيل الخروج');
         };
         window.googleLogin = async function () {
             try {
-                const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
+                if (/FBAN|FBAV|Instagram|Line\/|; wv\)/.test(navigator.userAgent)) { window.closeMobileDrawer(); popup('<b>افتحي الموقع بمتصفح Chrome أو Safari</b><p>جوجل ما بيسمح بتسجيل الدخول من متصفح داخل تطبيق.</p>'); return; }
+                const provider = new GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                const { user } = await signInWithPopup(auth, provider);
                 closeMenu();
                 const ref = publicDoc('usersPublic', user.uid);
                 if (!(await getDoc(ref)).exists()) await cloudWrite(setDoc(ref, { id: user.uid, name: user.displayName || '', email: user.email || '', phoneCode: '+962', phone: '', country: state.country || 'JO', gov: '', area: '', addr2: '', completedOrders: 0, loyaltyAdjust: 0, claimedGifts: 0 }), 'إنشاء الحساب');
                 location.reload();
             } catch (e) { window.showToast(e.code === 'auth/operation-not-allowed' ? 'دخول جوجل غير مفعّل بعد' : 'ما تم الدخول بحساب جوجل', 'warn'); }
         };
-        setTimeout(() => {
-            if (!isCloudMode || sessionStorage.getItem('nl_google_asked') || (auth.currentUser && !auth.currentUser.isAnonymous)) return;
-            if (document.getElementById('nl-popup')) return;
-            sessionStorage.setItem('nl_google_asked', '1');
-            popup('<b>🌸 أهلاً بك في Nilufer</b><p>اربطي حسابك بجوجل لتحفظي طلباتك ونقاطك.</p><button type="button" onclick="googleLogin()" class="w-full bg-nl-rose text-white rounded-full py-2.5 font-bold">المتابعة بحساب Google</button>');
-        }, 4000);
         function popup(html) {
             document.getElementById('nl-popup')?.remove();
             const box = document.createElement('div');
@@ -3673,6 +3678,8 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
                 discountJOD: Math.round(off * 100) / 100,
                 discountType: offs.length ? 'خصم مجمّع' : '',
                 discountReason: offs.map(o => o[1]).join('، '),
+                discountLines: offs.flatMap(o => o[1].startsWith('الأكواد') ? coupons.map(k => ({ label: `كود ${k.code}`, jod: sub * k.percent / 100 })) : [{ label: o[1], jod: o[0] }])
+                    .reduce((out, l) => { const left = off - out.reduce((a, x) => a + x.jod, 0); if (left > 0.001) out.push({ label: l.label, jod: Math.round(Math.min(l.jod, left) * 100) / 100 }); return out; }, []),
                 couponCode: coupons.map(c => c.code).join(', '),
                 refCode: ownCode() ? '' : (document.getElementById('co-ref')?.value || '').trim().toUpperCase(),
                 wrap, wrapFeeJOD: wrap ? (Number(st.wrapFee) || 0.5) : 0,
@@ -3705,7 +3712,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             document.getElementById('of-tiers').innerHTML = tiers().map((t, i) => `<div class="flex flex-wrap gap-1 items-center"><b class="w-full">${t.name}</b><input id="of-tmin${i}" type="number" value="${t.min}" class="w-24 border rounded px-2 py-1"> د.أ <input id="of-tpct${i}" type="number" value="${t.percent}" class="w-16 border rounded px-2 py-1"> % <input id="of-tperk${i}" value="${escapeHtml(t.perk || '')}" placeholder="ميزة" class="w-full border rounded px-2 py-1"></div>`).join('');
             document.getElementById('of-pids').innerHTML = state.products.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
             document.getElementById('of-packs').innerHTML = (st.packs || []).map((k, i) => `<button type="button" onclick="removePack(${i})" class="border rounded-full px-3 py-1">${escapeHtml(k.name)} ${Number(k.percent)}% ✕</button>`).join('');
-            set('of-wrap', st.wrapFee); set('of-refpts', st.refPerFriend || 50);
+            set('of-wrap', st.wrapFee); set('of-refpts', st.refPerFriend || 50); set('of-reftarget', st.refTarget || 1000);
         };
         async function storeOffers(patch) {
             Object.assign(state.settings, patch); saveLocal(); window.drawOffers();
@@ -3720,7 +3727,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
         window.removeCoupon = i => storeOffers({ coupons: (state.settings.coupons || []).filter((c, n) => n !== i) });
         window.saveOffers = function () {
             const v = id => document.getElementById(id).value;
-            storeOffers({ vipLevels: tiers().map((t, i) => ({ name: t.name, perk: v('of-tperk' + i).trim(), min: Math.max(0, Number(v('of-tmin' + i))), percent: Math.min(90, Math.max(0, Number(v('of-tpct' + i)))) })), wrapFee: Math.max(0, Number(v('of-wrap'))), refPerFriend: Math.max(1, Number(v('of-refpts')) || 50) });
+            storeOffers({ vipLevels: tiers().map((t, i) => ({ name: t.name, perk: v('of-tperk' + i).trim(), min: Math.max(0, Number(v('of-tmin' + i))), percent: Math.min(90, Math.max(0, Number(v('of-tpct' + i)))) })), wrapFee: Math.max(0, Number(v('of-wrap'))), refPerFriend: Math.max(1, Number(v('of-refpts')) || 50), refTarget: Math.max(1, Number(v('of-reftarget')) || 1000) });
             setTimeout(() => window.syncReferrals(), 500);
         };
         // فيونكة تطير نحو السلة
@@ -3811,9 +3818,8 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             if (!me?.id || !box) return;
             const pts = myPoints(me);
             box.innerHTML = `<div>مستواك: <b>${t ? t.name : ''}</b></div>`
-                + `<div class="rounded-xl bg-pink-50 p-2 space-y-1">👯 كود دعوتك: <b dir="ltr">${escapeHtml(me.id.slice(0, 8).toUpperCase())}</b><div>عند استخدام صديقتك الكود الخاص بك تحصلي على ${perFriend()} نقطة (بعد استلام طلبها).</div><div class="h-3 rounded-full bg-white border overflow-hidden"><div class="h-full bg-nl-rose" style="width:${Math.min(100, pts / 10)}%"></div></div><b>وصلتي ${pts} من 1000 نقطة</b></div>`
-                + tiers().map(l => `<div class="rounded-xl border p-2 ${l.name === t?.name ? 'bg-pink-50 border-nl-rose' : ''}"><b>${l.name}</b><div>من ${formatMoney(l.min)} مشتريات مستلمة</div><div>${escapeHtml([l.percent ? `خصم ${l.percent}%` : '', l.perk].filter(Boolean).join('، '))}</div></div>`).join('')
-                + '<button type="button" onclick="installApp()" class="w-full border rounded-full py-2 font-bold">📲 ثبّتي الموقع كتطبيق</button>';
+                + `<div class="rounded-xl bg-pink-50 p-2 space-y-1">👯 كود دعوتك: <b dir="ltr">${escapeHtml(me.id.slice(0, 8).toUpperCase())}</b><div>عند استخدام صديقتك الكود الخاص بك تحصلي على ${perFriend()} نقطة (بعد استلام طلبها).</div><div class="h-3 rounded-full bg-white border overflow-hidden"><div class="h-full bg-nl-rose" style="width:${Math.min(100, pts * 100 / refTarget())}%"></div></div><b>وصلتي ${pts} من ${refTarget()} نقطة</b></div>`
+                + '<b class="block text-center text-sm">✨ رحلة عضويتك ✨</b>' + [...tiers()].sort((a, b) => a.min - b.min).map((l, i) => { const now = l.name === t?.name, got = t && l.min <= t.min; return `<div class="flex gap-2 items-stretch"><div class="flex flex-col items-center"><span class="w-9 h-9 rounded-full flex items-center justify-center font-extrabold ${got ? 'bg-nl-rose text-white' : 'bg-white border text-nl-stone'}">${got ? '✓' : i + 1}</span><span class="flex-1 w-0.5 bg-nl-border"></span></div><div class="flex-1 rounded-2xl p-3 border ${now ? 'border-nl-rose shadow-md' : 'border-nl-border'}" style="background:linear-gradient(135deg,${now ? '#f9dfe3,#fdf3e1' : '#fff,#fbf7f4'})"><div class="flex justify-between font-extrabold text-sm"><span>${l.name}</span>${now ? '<span class="text-[10px] bg-nl-rose text-white rounded-full px-2 py-0.5">أنتِ هنا</span>' : ''}</div><div class="text-nl-stone">من ${formatMoney(l.min)}</div><div class="font-bold">${escapeHtml([l.percent ? `خصم ${l.percent}%` : '', l.perk].filter(Boolean).join(' • '))}</div></div></div>`; }).join('')
         };
         let reviews = null;
         function showReviews(pid) {
@@ -3832,13 +3838,20 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
         function savedReview(o, pid) {
             return state.userProfile?.myReviews?.[pid] || readList('nl_my_reviews').filter(d => d.id === pid && d.uid === o.userId).pop();
         }
+        window.popImage = el => { playSound([784, 988]); el.animate([{ scale: 1, rotate: '0deg' }, { scale: 1.6, rotate: '-6deg' }, { scale: 1.6, rotate: '6deg' }, { scale: 1, rotate: '0deg' }], 900); };
+        window.pickStars = function (key, n, btn) {
+            window.setDraft(key, 'stars', n);
+            [...btn.parentElement.children].forEach(b => { b.classList.toggle('bg-pink-100', b === btn); b.classList.toggle('scale-125', b === btn); b.classList.toggle('opacity-60', b !== btn); });
+            btn.animate([{ translate: '0 0' }, { translate: '0 -18px' }, { translate: '0 0' }], 450);
+            playSound([440 + n * 90, 560 + n * 110]);
+        };
         window.reviewForm = function (o) {
             let pending = false;
             const rows = (o.items || []).map((it, i) => {
                 const p = state.products.find(x => x.id === it.productId), key = `${o.id}_${i}`, sent = savedReview(o, it.productId);
                 if (!sent) pending = true;
-                return `<div class="border rounded-xl p-2 bg-white space-y-1"><div class="flex items-center gap-2 font-bold"><span class="w-12 h-12 rounded-lg overflow-hidden shrink-0">${renderMedia(p?.images?.[0] || it.image, it.name)}</span>${escapeHtml(it.name)}</div>`
-                    + (sent ? `<div>✅ ${'★'.repeat(Number(sent.stars) || 0)} ${escapeHtml(sent.text || '')}</div>` : `<select onchange="setDraft('${escJsAttr(key)}', 'stars', this.value)" class="border rounded-lg p-1"><option value="">اختاري النجوم</option>${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${Number(drafts[key]?.stars) === n ? 'selected' : ''}>${'★'.repeat(n)}</option>`).join('')}</select><textarea oninput="setDraft('${escJsAttr(key)}', 'text', this.value)" maxlength="200" placeholder="تعليقك" class="w-full border rounded-lg p-2">${escapeHtml(drafts[key]?.text || '')}</textarea>`) + '</div>';
+                return `<div class="border rounded-xl p-2 bg-white space-y-1"><div class="flex items-center gap-2 font-bold"><span onclick="popImage(this)" class="w-20 h-20 rounded-xl overflow-hidden shrink-0 cursor-pointer">${renderMedia(p?.images?.[0] || it.image, it.name)}</span>${escapeHtml(it.name)}</div>`
+                    + (sent ? `<div>✅ ${'★'.repeat(Number(sent.stars) || 0)} ${escapeHtml(sent.text || '')}</div>` : `<div class="flex justify-between">${['😞', '😕', '🙂', '😍', '🤩'].map((e, n) => `<button type="button" onclick="pickStars('${escJsAttr(key)}', ${n + 1}, this)" class="text-3xl rounded-full p-1 ${Number(drafts[key]?.stars) === n + 1 ? 'bg-pink-100 scale-125' : 'opacity-60'}">${e}</button>`).join('')}</div><textarea oninput="setDraft('${escJsAttr(key)}', 'text', this.value)" maxlength="200" placeholder="تعليقك" class="w-full border rounded-lg p-2">${escapeHtml(drafts[key]?.text || '')}</textarea>`) + '</div>';
             }).join('');
             return `<div class="border border-nl-border rounded-2xl p-3 text-xs space-y-2"><b>طلب #${escapeHtml(o.id)}</b><div>${escapeHtml(window.orderWhen(o))}</div>${rows}${pending ? `<button type="button" onclick="sendOrderReview('${escJsAttr(o.id)}', this)" class="w-full bg-nl-rose text-white rounded-full py-2 font-bold">إرسال التقييم</button>` : ''}</div>`;
         };
@@ -3898,6 +3911,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
                 if (await deductNow(o.items)) { o.stockDeducted = true; await cloudWrite(setDoc(publicDoc('orders', o.id), { stockDeducted: true }, { merge: true }), 'خصم المخزون', true); }
             }
         };
+        function refTarget() { return Number(state.settings.refTarget) || 1000; }
         function perFriend() { return Number(state.settings.refPerFriend) || 50; }
         function myPoints(c) { return Number(state.settings.refBalances?.[String(c?.id || '').slice(0, 8).toUpperCase()] ?? c?.refPoints ?? 0); }
         let sentBalances = '';
@@ -3915,7 +3929,8 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             let lines = [
                 o.couponCode ? `🏷️ كود خصم: ${o.couponCode}` : '',
                 o.refCode ? `👯 كود صديقة: ${o.refCode}${friend ? ` (${friend.name || friend.email})` : ''} ${points}` : '',
-                o.discountJOD ? `✅ خصم ${Number(o.discountJOD)} د.أ: ${o.discountReason || o.discountType || ''}` : '',
+                ...(o.discountLines || []).map(l => `✅ ${l.label}: -${Number(l.jod)} د.أ`),
+                o.discountJOD && !o.discountLines ? `✅ خصم ${Number(o.discountJOD)} د.أ: ${o.discountReason || o.discountType || ''}` : '',
                 o.wrap ? '🎁 تغليف' : '',
                 String(o.wrapMsg || '').includes('هدية لصديقة') ? '💌 إرسال لصديقة' : '',
                 o.wrapMsg || '',
@@ -3945,7 +3960,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
         };
         window.adminReferrals = function () {
             const list = state.customers.map(c => [c, referralPoints(c)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
-            popup('<b>👯 نقاط الدعوة</b>' + (list.map(([c, n]) => `<div>${escapeHtml(c.name || c.email || c.id)}: <b>${n}</b>${n >= 1000 ? ' 🎁 تستحق هدية' : ''}</div>`).join('') || '<p>لا توجد نقاط بعد.</p>'));
+            popup('<b>👯 نقاط الدعوة</b>' + (list.map(([c, n]) => `<div>${escapeHtml(c.name || c.email || c.id)}: <b>${n}</b>${n >= refTarget() ? ' 🎁 تستحق هدية' : ''}</div>`).join('') || '<p>لا توجد نقاط بعد.</p>'));
             if (isCloudMode && db) list.forEach(([c, n]) => cloudWrite(setDoc(publicDoc('usersPublic', c.id), { refPoints: n }, { merge: true }), 'نقاط الدعوة', true));
         };
         // 15: يعرض طلبات حقيقية فقط، بدون أسماء الزبائن
