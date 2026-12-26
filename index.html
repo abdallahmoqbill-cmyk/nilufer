@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Nilufer">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F6E8EA'/%3E%3Cpath d='M32 10C26 20 26 32 32 42C38 32 38 20 32 10Z' fill='%23C27B82'/%3E%3Cpath d='M32 42C20 38 14 26 16 16C25 22 30 31 32 42Z' fill='%23C5A059'/%3E%3Cpath d='M32 42C44 38 50 26 48 16C39 22 34 31 32 42Z' fill='%23C5A059'/%3E%3C/svg%3E">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23F6E8EA'/%3E%3Cpath d='M90 30C73 58 73 92 90 120C107 92 107 58 90 30Z' fill='%23C27B82'/%3E%3Cpath d='M90 120C56 108 39 74 45 45C70 62 84 88 90 120Z' fill='%23C5A059'/%3E%3Cpath d='M90 120C124 108 141 74 135 45C110 62 96 88 90 120Z' fill='%23C5A059'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="icon-180.png">
     <link rel="manifest" href="manifest.json">
     <title>Nilufer | نيلوفر — عناية بالبشرة، عناية بالجسم، إكسسوارات، Soft Toys</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -470,12 +470,12 @@
 <div class="flex gap-2 flex-wrap"><button type="button" onclick="adminReviews()" class="border rounded-full px-3 py-1.5 font-bold">⭐ التقييمات</button><button type="button" onclick="adminReferrals()" class="border rounded-full px-3 py-1.5 font-bold">👯 نقاط الدعوة</button></div>
 <div id="of-codes" class="flex flex-wrap gap-2"></div>
 <input id="of-code" placeholder="كود مثل NILU10" dir="ltr" class="border rounded-xl px-3 py-2"><input id="of-pct" type="number" placeholder="نسبة الخصم %" class="border rounded-xl px-3 py-2"><button type="button" onclick="addCoupon()" class="border rounded-full px-3 py-1.5 font-bold">إضافة الكود</button>
-<b>عرض القسم: اشترِ عدداً من قسم وخذ خصماً عليه</b><select id="of-cat" class="border rounded-xl px-3 py-2"></select><select id="of-btype" class="border rounded-xl px-3 py-2"><option value="qty">الشرط: عدد قطع</option><option value="amount">الشرط: مبلغ (د.أ)</option></select><input id="of-qty" type="number" placeholder="عدد القطع" class="border rounded-xl px-3 py-2"><input id="of-bpct" type="number" placeholder="نسبة الخصم %" class="border rounded-xl px-3 py-2">
+<b>عرض القسم: اشترِ عدداً من قسم وخذ خصماً عليه</b><span>اختر الأقسام:</span><div id="of-cats" class="flex flex-wrap gap-2"></div><select id="of-btype" class="border rounded-xl px-3 py-2"><option value="qty">الشرط: عدد قطع</option><option value="amount">الشرط: مبلغ (د.أ)</option></select><input id="of-qty" type="number" placeholder="عدد القطع" class="border rounded-xl px-3 py-2"><input id="of-bpct" type="number" placeholder="نسبة الخصم %" class="border rounded-xl px-3 py-2"><button type="button" onclick="addBundle()" class="border rounded-full px-3 py-1.5 font-bold">إضافة عرض الأقسام</button><div id="of-bundles" class="flex flex-wrap gap-2"></div>
 <b>مستويات العضوية: مجموع المشتريات ونسبة الخصم</b>
 <div id="of-tiers" class="grid gap-1"></div>
 <b>بكج جاهز</b><input id="of-pname" placeholder="اسم البكج" class="border rounded-xl px-3 py-2"><select id="of-pids" multiple size="4" class="border rounded-xl px-3 py-2"></select><input id="of-ppct" type="number" placeholder="خصم البكج %" class="border rounded-xl px-3 py-2"><button type="button" onclick="addPack()" class="border rounded-full px-3 py-1.5 font-bold">إضافة البكج</button><div id="of-packs" class="flex flex-wrap gap-2"></div>
 <b>سعر تغليف الهدية (د.أ)</b><input id="of-wrap" type="number" step="any" placeholder="فارغ = بدون تغليف" class="border rounded-xl px-3 py-2"><button type="button" onclick="saveOffers()" class="border rounded-full px-3 py-1.5 font-bold">حفظ العروض</button></div></details>
-<div class="flex flex-wrap gap-2 mb-4"><button type="button" onclick="salesSummary()" class="border border-nl-border rounded-full px-3 py-2 text-xs font-bold">📊 ملخص المبيعات</button><button type="button" onclick="exportOrdersCsv()" class="border border-nl-border rounded-full px-3 py-2 text-xs font-bold">🚚 ملف شركة التوصيل (Excel)</button></div>
+<div class="flex flex-wrap gap-2 mb-4"><button type="button" onclick="salesSummary()" class="border border-nl-border rounded-full px-3 py-2 text-xs font-bold">📊 ملخص المبيعات</button><button type="button" onclick="exportOrdersCsv()" class="border border-nl-border rounded-full px-3 py-2 text-xs font-bold">🚚 ملف شركة التوصيل (PDF)</button></div>
 <div class="max-w-4xl mb-4 space-y-3 text-xs">
     <div class="border rounded-2xl p-3 space-y-2"><b>حذف دولة</b><div class="flex gap-2"><select id="del-country" class="flex-1 border rounded-xl px-3 py-2"></select><button type="button" onclick="setCountryRemoved()" class="border rounded-full px-4 py-2 font-bold text-red-600">حذف</button></div></div>
     <details class="border border-red-300 rounded-2xl p-3"><summary class="font-bold text-red-600">⚠️ منطقة الخطر: إعادة من الصفر</summary>
@@ -781,7 +781,7 @@
                 </div>
                     <div id="co-threshold-note" class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-lg px-2.5 py-1.5">🚚 عند الشراء بـ50 د.أ وأكثر: توصيل مجاني<br>🎁 عند الشراء بـ85 د.أ وأكثر: توصيل مجاني مع هدية من اختيارك</div>
 <div id="co-extras" class="space-y-2 text-xs">
-<input id="co-coupon" placeholder="كود الخصم (إن وجد)" dir="ltr" class="w-full border rounded-xl px-3 py-2"><div id="co-coupon-msg" class="font-bold"></div>
+<div class="flex gap-2"><input id="co-coupon" placeholder="كود الخصم (إن وجد)" dir="ltr" class="flex-1 min-w-0 border rounded-xl px-3 py-2"><button type="button" onclick="applyCoupon()" class="bg-nl-rose text-white rounded-xl px-4 font-bold">تطبيق</button></div><div id="co-coupon-msg" class="font-bold"></div>
 <label id="co-wrap-row" class="flex gap-2 font-bold"><input type="checkbox" id="co-wrap"> <span id="co-wrap-label">🎀 تغليف هدية</span></label>
 <label class="flex gap-2 font-bold"><input type="checkbox" id="co-friend"> إرسال هدية لصديقة 🎁</label><div id="co-friend-box" class="hidden space-y-2"><input id="co-friend-name" placeholder="اسم صديقتك ورقمها" class="w-full border rounded-xl px-3 py-2"><p>اكتبي عنوان صديقتك في خانة العنوان.</p></div>
 <textarea id="co-wrap-msg" rows="2" maxlength="200" placeholder="رسالة الكرت" class="hidden w-full border rounded-xl px-3 py-2"></textarea>
@@ -1405,7 +1405,7 @@
             const box = document.createElement('div');
             box.id = 'gift-picker';
             box.className = 'fixed inset-0 z-[130] bg-black/70 flex items-center justify-center p-4';
-            box.innerHTML = `<div class="bg-white rounded-2xl p-4 w-full max-w-sm max-h-[85vh] overflow-y-auto space-y-3 text-sm"><b>🎁 اختر هديتك، بتوصلك مع هذا الطلب بدون أجرة توصيل</b>
+            box.innerHTML = `<div class="bg-white rounded-2xl p-4 w-full max-w-sm max-h-[85vh] overflow-y-auto space-y-3 text-sm"><b>🎁 اختر هديتك، بتوصلك مع هذا الطلب</b>
                 ${gifts.map(g => `<button type="button" onclick="pickGift('${escJsAttr(g.id)}')" class="w-full flex items-center gap-3 border rounded-xl p-2 font-bold"><span class="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">${renderMedia(g.image, g.name)}</span>${escapeHtml(g.name)}</button>`).join('')}
                 <button type="button" onclick="document.getElementById('gift-picker').remove()" class="w-full border rounded-full py-2">لاحقاً</button></div>`;
             document.body.appendChild(box);
@@ -2277,7 +2277,8 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
                     <div class="flex justify-between text-xs text-nl-stone"><span>المجموع الفرعي:</span><span>${formatMoney(sub)}</span></div>
                     <div class="flex justify-between text-xs text-nl-stone"><span>التوصيل (${c.name}):</span><span>${Math.round(sub * 100) / 100 >= 50 ? 'مجاني' : formatShipping(c.code)}</span></div>
                     <div class="text-[10px] text-nl-stone/90 bg-white border border-nl-border rounded-lg px-2.5 py-1">ملاحظة: يُضاف +${COD_FEE_JOD} د.أ عند اختيار الدفع عند الاستلام.</div>
-                    <div class="flex justify-between font-extrabold pt-1 border-t"><span>الإجمالي مع التوصيل:</span><span class="text-nl-roseDark">${formatMoney(sub + shipFee(c, sub))}</span></div>
+                    ${orderExtras(sub).discountJOD ? `<div class="flex justify-between text-xs text-emerald-700 font-bold"><span>الخصم:</span><span>-${formatMoney(orderExtras(sub).discountJOD)}</span></div>` : ''}
+                    <div class="flex justify-between font-extrabold pt-1 border-t"><span>الإجمالي مع التوصيل:</span><span class="text-nl-roseDark">${formatMoney(sub + shipFee(c, sub) - orderExtras(sub).discountJOD + orderExtras(sub).wrapFeeJOD)}</span></div>
                     <button type="button" onclick="closeCartDrawer(); openCheckoutModal();" class="w-full bg-nl-rose hover:bg-nl-roseDark text-white font-extrabold py-3 rounded-full">متابعة للدفع</button>`;
             }
             document.getElementById('cart-drawer').classList.remove('hidden');
@@ -2452,7 +2453,9 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
             const pm = document.querySelector('input[name="paymentMethod"]:checked')?.value || '';
             const codFee = getCodFeeJod(pm);
             const totalNoCod = Math.round((sub + shipFee(c, sub)) * 100) / 100;
-            const total = Math.round((totalNoCod + codFee) * 100) / 100;
+            const x = orderExtras(sub), adj = x.wrapFeeJOD - x.discountJOD;
+            const payNoCod = Math.round((totalNoCod + adj) * 100) / 100;
+            const total = Math.round((payNoCod + codFee) * 100) / 100;
 
             const codHint = document.getElementById('co-cod-hint');
             if (codHint) {
@@ -2463,12 +2466,14 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
             const tAmt = document.getElementById('co-transfer-amount');
             if (tAmt) {
                 tAmt.textContent = c.code === 'JO'
-                    ? `${formatMoney(totalNoCod, code)}`
-                    : `${formatMoney(totalNoCod, code)} (${totalNoCod} د.أ)`;
+                    ? `${formatMoney(payNoCod, code)}`
+                    : `${formatMoney(payNoCod, code)} (${payNoCod} د.أ)`;
             }
             document.getElementById('co-summary-box').innerHTML = `
                 <div class="flex justify-between"><span>المجموع الفرعي:</span><strong>${formatMoney(sub, code)}</strong></div>
                 <div class="flex justify-between"><span>التوصيل (${c.name}):</span><strong>${formatShipping(code)}</strong></div>
+                ${x.discountJOD ? `<div class="flex justify-between text-emerald-700"><span>الخصم:</span><strong>-${formatMoney(x.discountJOD, code)}</strong></div>` : ''}
+                ${x.wrapFeeJOD ? `<div class="flex justify-between"><span>تغليف الهدية:</span><strong>+${formatMoney(x.wrapFeeJOD, code)}</strong></div>` : ''}
                 ${codFee > 0 ? `<div class="flex justify-between text-nl-roseDark"><span>رسوم الدفع عند الاستلام:</span><strong>+${c.code === 'JO' ? `${codFee} د.أ` : `${codFee} د.أ (≈ ${formatMoney(codFee, code)})`}</strong></div>` : ''}
                 <div class="flex justify-between border-t pt-1 font-extrabold text-nl-roseDark"><span>المبلغ المطلوب:</span><span>${formatMoney(total, code)}</span></div>`;
         }
@@ -3194,7 +3199,7 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
                     <div class="text-nl-stone">${escapeHtml(o.date)} • ${escapeHtml((o.items || []).map(i => `${i.name} ×${i.qty}`).join('، '))}</div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="font-extrabold text-nl-roseDark">${formatMoney(o.totalJOD, o.country)} • ${escapeHtml(o.paymentMethod)}${Number(o.codFeeJOD || 0) > 0 ? ` (+${o.codFeeJOD} د.أ استلام)` : ''}</div>
-${trackingHtml(o)}
+${trackingHtml(o)}${o.status === 'تم التسليم' ? window.reviewRows(o) : ''}
 ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية مع الطلب: ${escapeHtml(o.giftName)}</div>` : ''}
                         <button type="button" onclick="openOrderImagesModal('${escJsAttr(o.id)}')" class="bg-white border border-nl-border hover:bg-nl-roseSoft text-nl-charcoal text-[10px] font-bold px-2.5 py-1 rounded-full">🖼 صور الطلب</button>
                     </div>
@@ -3298,6 +3303,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
                 if (nonAdminSignedIn) document.getElementById('adm-current-email').textContent = state.authUser.email;
             }
             if (!isAdminLoggedIn) return;
+            window.syncReferrals?.();
             renderAdminOrders(); renderAdminProducts(); renderAdminCats(); renderAdminPricing(); renderAdminLoyalty(); loadAdminSettingsForm();
         }
         window.switchAdminTab = function (tab) {
@@ -3470,13 +3476,14 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
         window.openFavs = function () {
             const list = state.products.filter(p => favs().includes(p.id));
             popup(moreHtml() + '<b class="block">♡ المفضلة</b>' + (list.length ? '<button type="button" onclick="shareFavs()" class="border rounded-full px-3 py-1 text-xs font-bold">🔗 شارك قائمتي</button>' : '') + (list.map(p => `<button type="button" onclick="document.getElementById('nl-popup').remove(); openProductDetailModal('${escJsAttr(p.id)}')" class="w-full flex items-center gap-2 border rounded-xl p-2 font-bold">${thumb(p)}${escapeHtml(p.name)}</button>`).join('') || '<p>ما في منتجات بالمفضلة.</p>')
-                + (readList('nl_saved_cart').length ? '<button type="button" onclick="restoreCart()" class="w-full bg-nl-rose text-white rounded-full py-2 font-bold">🛒 استرجع سلتي المحفوظة</button>' : ''));
+                + (readList('nl_saved_cart').length ? '<button type="button" onclick="restoreCart()" class="w-full bg-nl-rose text-white rounded-full py-2 font-bold">🛒 استرجع سلتي المحفوظة</button><button type="button" onclick="deleteSavedCart()" class="w-full border border-red-300 text-red-600 rounded-full py-2 font-bold">🗑 احذف سلتي المحفوظة</button>' : ''));
         };
         window.saveCartLater = function () {
             if (!state.cart.length) return;
             writeList('nl_saved_cart', state.cart);
             window.showToast('انحفظت سلتك على هذا الجهاز');
         };
+        window.deleteSavedCart = function () { writeList('nl_saved_cart', []); window.openFavs(); window.showToast('انحذفت السلة المحفوظة'); };
         window.restoreCart = function () {
             state.cart = readList('nl_saved_cart').filter(ci => state.products.some(p => p.id === ci.productId && Number(p.stock) > 0));
             clampCartToStock(); syncCartStorage();
@@ -3536,36 +3543,46 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             if (!list.length) { window.showToast('ما في طلبات حالتها «قيد التجهيز»', 'warn'); return; }
             window.showToast('جاري تجهيز الملف...');
             try {
-                if (!window.ExcelJS) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
-                const book = new ExcelJS.Workbook(), ws = book.addWorksheet('الطلبات', { views: [{ rightToLeft: true }] });
-                ws.columns = ['رقم الطلب', 'الاسم', 'الهاتف', 'المحافظة', 'المنطقة', 'المبلغ للتحصيل (د.أ)', 'صورة الطلب'].map((header, i) => ({ header, width: i === 6 ? 32 : 20 }));
+                if (!window.jspdf) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; t.onload = ok; t.onerror = no; document.head.appendChild(t); });
+                let pdf = null; const failed = [];
                 for (const o of list) {
-                    const row = ws.addRow([o.id, o.name, `${o.phoneCode || ''} ${o.phone || ''}`, o.gov, o.area || '', String(o.paymentMethod || '').includes('الاستلام') ? o.totalJOD : 0]);
-                    let pic = ''; try { pic = await makeOrderImage(o); } catch (e) {}
-                    if (!pic) continue;
-                    row.height = 240;
+                    const pic = await makeOrderImage(o);
+                    if (!pic) { failed.push(o.id); continue; }
                     const img = new Image(); img.src = pic; await img.decode();
-                    const k = Math.min(220 / img.width, 310 / img.height);
-                    ws.addImage(book.addImage({ base64: pic, extension: 'jpeg' }), { tl: { col: 6, row: row.number - 1 }, ext: { width: img.width * k, height: img.height * k } });
+                    const size = [img.width, img.height], way = img.width > img.height ? 'l' : 'p';
+                    if (pdf) pdf.addPage(size, way); else pdf = new window.jspdf.jsPDF({ unit: 'px', format: size, orientation: way, hotfixes: ['px_scaling'] });
+                    pdf.addImage(pic, 'JPEG', 0, 0, img.width, img.height);
                 }
-                download('delivery.xlsx', await book.xlsx.writeBuffer(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                if (pdf) pdf.save('delivery.pdf');
+                if (failed.length) window.showToast('طلبات لم تدخل الملف: ' + failed.join('، '), 'error');
             } catch (e) { console.warn(e); window.showToast('تعذر تجهيز الملف', 'error'); }
         };
+        function bundles() {
+            const st = state.settings, old = st.bundle;
+            return st.bundles || (old?.cat && old.qty > 0 && old.percent > 0 ? [{ cats: [old.cat], type: old.type || 'qty', qty: old.qty, percent: old.percent }] : []);
+        }
+        function bundleLabel(b) { return `اشتري من ${b.cats.map(getCatLabel).join(' أو ')} ${b.type === 'amount' ? `بـ ${formatMoney(b.qty)}` : `${Number(b.qty)} منتجات`} وخذي خصم ${Number(b.percent)}%`; }
+        window.addBundle = function () {
+            const v = id => document.getElementById(id).value;
+            const cats = [...document.querySelectorAll('#of-cats input:checked')].map(x => x.value), qty = Number(v('of-qty')), percent = Number(v('of-bpct'));
+            if (!cats.length || !(qty > 0) || !(percent > 0 && percent <= 90)) { window.showToast('اختر قسماً وعدداً ونسبة', 'warn'); return; }
+            storeOffers({ bundles: [...bundles(), { cats, type: v('of-btype'), qty, percent }] });
+        };
+        window.removeBundle = i => storeOffers({ bundles: bundles().filter((b, n) => n !== i) });
+        window.applyCoupon = () => { document.getElementById('co-coupon').dispatchEvent(new Event('input', { bubbles: true })); window.showToast(document.getElementById('co-coupon-msg').textContent || 'اكتبي الكود أولاً'); };
         function orderExtras(sub) {
             const st = state.settings;
             const typed = (document.getElementById('co-coupon')?.value || '').trim().toUpperCase();
             const coupon = (st.coupons || []).find(c => c.code === typed);
             const couponOff = coupon ? sub * coupon.percent / 100 : 0;
-            let bundleOff = 0;
-            const b = st.bundle;
-            if (b?.cat && b.qty > 0 && b.percent > 0) {
+            const bundleOff = Math.max(0, ...bundles().map(b => {
                 let n = 0, sum = 0;
                 state.cart.forEach(ci => {
                     const p = state.products.find(x => x.id === ci.productId);
-                    if (p?.category === b.cat) { n += ci.qty; sum += unitPrice(p, ci.choice || ci.choices?.[0]) * ci.qty; }
+                    if (p && b.cats.includes(p.category)) { n += ci.qty; sum += unitPrice(p, ci.choice || ci.choices?.[0]) * ci.qty; }
                 });
-                if ((b.type === 'amount' ? sum : n) >= b.qty) bundleOff = sum * b.percent / 100;
-            }
+                return (b.type === 'amount' ? sum : n) >= b.qty ? sum * b.percent / 100 : 0;
+            }));
             const wrap = !!document.getElementById('co-wrap')?.checked;
             return {
                 discountJOD: Math.round(Math.max(couponOff, bundleOff, packOff(), sub * (myTier()?.percent || 0) / 100) * 100) / 100,
@@ -3583,6 +3600,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             document.getElementById('co-friend-box').classList.toggle('hidden', !document.getElementById('co-friend').checked);
             document.getElementById('co-wrap-msg').classList.toggle('hidden', !document.getElementById('co-wrap').checked);
             const sub = state.cart.reduce((sum, ci) => { const p = state.products.find(x => x.id === ci.productId); return p ? sum + unitPrice(p, ci.choice || ci.choices?.[0]) * ci.qty : sum; }, 0);
+            renderCheckoutSummary(document.getElementById('co-country').value || state.country);
             const x = orderExtras(sub), typed = document.getElementById('co-coupon').value.trim().toUpperCase(), hit = (state.settings.coupons || []).find(k => k.code === typed);
             const msg = document.getElementById('co-coupon-msg');
             msg.textContent = !typed ? '' : !hit ? 'الكود غير صحيح' : x.couponCode ? `✅ تفعّل الكود: خصم ${hit.percent}%` : 'الكود صحيح، وعندك خصم أفضل مطبّق';
@@ -3593,11 +3611,12 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
         window.drawOffers = function () {
             const st = state.settings, set = (id, v) => { document.getElementById(id).value = v ?? ''; };
             document.getElementById('of-codes').innerHTML = (st.coupons || []).map((c, i) => `<button type="button" onclick="removeCoupon(${i})" class="border rounded-full px-3 py-1">${escapeHtml(c.code)} ${Number(c.percent)}% ✕</button>`).join('');
-            document.getElementById('of-cat').innerHTML = '<option value="">بدون عرض</option>' + (st.categories || []).map(c => `<option value="${escapeHtml(c.id || c)}">${escapeHtml(c.name || c)}</option>`).join('');
+            document.getElementById('of-cats').innerHTML = (st.categories || []).map(c => `<label class="border rounded-full px-3 py-1"><input type="checkbox" value="${escapeHtml(c.id || c)}"> ${escapeHtml(c.name || c)}</label>`).join('');
+            document.getElementById('of-bundles').innerHTML = bundles().map((b, i) => `<button type="button" onclick="removeBundle(${i})" class="border rounded-full px-3 py-1">${escapeHtml(bundleLabel(b))} ✕</button>`).join('');
             document.getElementById('of-tiers').innerHTML = tiers().map((t, i) => `<div class="flex flex-wrap gap-1 items-center"><b class="w-full">${t.name}</b><input id="of-tmin${i}" type="number" value="${t.min}" class="w-24 border rounded px-2 py-1"> د.أ <input id="of-tpct${i}" type="number" value="${t.percent}" class="w-16 border rounded px-2 py-1"> % <input id="of-tperk${i}" value="${escapeHtml(t.perk || '')}" placeholder="ميزة" class="w-full border rounded px-2 py-1"></div>`).join('');
             document.getElementById('of-pids').innerHTML = state.products.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
             document.getElementById('of-packs').innerHTML = (st.packs || []).map((k, i) => `<button type="button" onclick="removePack(${i})" class="border rounded-full px-3 py-1">${escapeHtml(k.name)} ${Number(k.percent)}% ✕</button>`).join('');
-            set('of-cat', st.bundle?.cat); set('of-btype', st.bundle?.type || 'qty'); set('of-qty', st.bundle?.qty); set('of-bpct', st.bundle?.percent); set('of-wrap', st.wrapFee);
+            set('of-wrap', st.wrapFee);
         };
         async function storeOffers(patch) {
             Object.assign(state.settings, patch); saveLocal(); window.drawOffers();
@@ -3612,7 +3631,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
         window.removeCoupon = i => storeOffers({ coupons: (state.settings.coupons || []).filter((c, n) => n !== i) });
         window.saveOffers = function () {
             const v = id => document.getElementById(id).value;
-            storeOffers({ vipLevels: tiers().map((t, i) => ({ name: t.name, perk: v('of-tperk' + i).trim(), min: Math.max(0, Number(v('of-tmin' + i))), percent: Math.min(90, Math.max(0, Number(v('of-tpct' + i)))) })), bundle: { type: v('of-btype'), cat: v('of-cat'), qty: Number(v('of-qty')), percent: Math.min(90, Number(v('of-bpct'))) }, wrapFee: Math.max(0, Number(v('of-wrap'))) });
+            storeOffers({ vipLevels: tiers().map((t, i) => ({ name: t.name, perk: v('of-tperk' + i).trim(), min: Math.max(0, Number(v('of-tmin' + i))), percent: Math.min(90, Math.max(0, Number(v('of-tpct' + i)))) })), wrapFee: Math.max(0, Number(v('of-wrap'))) });
         };
         // فيونكة تطير نحو السلة
         document.addEventListener('click', e => {
@@ -3629,10 +3648,29 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
         // مشاركة المفضلة
         window.shareFavs = async function () {
             const url = `${location.origin}${location.pathname}#w=${favs().map(encodeURIComponent).join(',')}`;
+            const list = state.products.filter(p => favs().includes(p.id)).slice(0, 8);
             try {
-                if (navigator.share) await navigator.share({ title: 'قائمة أمنياتي', url });
+                const imgs = await Promise.all(list.map(p => new Promise(done => {
+                    const src = p.images?.[0] || '';
+                    if (!/^(data:image|https:)/.test(src)) return done(null);
+                    const img = new Image(); img.crossOrigin = 'anonymous';
+                    img.onload = () => done(img); img.onerror = () => done(null); setTimeout(() => done(null), 4000); img.src = src;
+                })));
+                const canvas = document.createElement('canvas'), x = canvas.getContext('2d');
+                canvas.width = 720; canvas.height = 90 + list.length * 180;
+                x.fillStyle = '#fbf1ef'; x.fillRect(0, 0, 720, canvas.height);
+                x.direction = 'rtl'; x.textAlign = 'right'; x.font = 'bold 32px Arial'; x.fillStyle = '#a35d66'; x.fillText('🎁 قائمة أمنياتي', 690, 55);
+                list.forEach((p, i) => {
+                    const y = 80 + i * 180, img = imgs[i];
+                    if (img) { const k = Math.min(160 / img.width, 160 / img.height); x.drawImage(img, 530, y, img.width * k, img.height * k); }
+                    x.font = 'bold 26px Arial'; x.fillStyle = '#2b2326'; x.fillText(p.name, 500, y + 90, 470);
+                });
+                const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.85));
+                const file = new File([blob], 'wishlist.jpg', { type: 'image/jpeg' });
+                if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: `قائمة أمنياتي\n${url}` });
+                else if (navigator.share) await navigator.share({ title: 'قائمة أمنياتي', url });
                 else { await navigator.clipboard.writeText(url); window.showToast('انتسخ الرابط'); }
-            } catch (e) {}
+            } catch (e) { console.warn(e); }
         };
         function openSharedList(tries = 0) {
             const m = /^#w=(.+)$/.exec(location.hash); if (!m) return;
@@ -3665,10 +3703,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             document.getElementById('nl-popup')?.remove();
             state.settings.packs[i].ids.forEach(id => { if (!state.cart.some(c => c.productId === id)) window.addToCart(id); });
         };
-        function bundleText() {
-            const b = state.settings.bundle;
-            return b?.cat && b.qty > 0 && b.percent > 0 ? `<div class="rounded-xl bg-pink-50 p-2 font-bold">اشتري من قسم ${escapeHtml(getCatLabel(b.cat))} ${b.type === 'amount' ? `بـ ${formatMoney(b.qty)}` : `${Number(b.qty)} قطع`} وخذي خصم ${Number(b.percent)}%</div>` : '';
-        }
+        function bundleText() { return bundles().map(b => `<div class="rounded-xl bg-pink-50 p-2 font-bold">${escapeHtml(bundleLabel(b))}</div>`).join(''); }
         function moreHtml() {
             const done = mine();
             return bundleText() + (state.settings.packs || []).map((k, i) => `<div class="border rounded-xl p-2 space-y-1"><b>🎁 ${escapeHtml(k.name)}: خصم ${Number(k.percent)}%</b>${k.ids.map(id => state.products.find(p => p.id === id)).filter(Boolean).map(p => `<div class="flex items-center gap-2">${thumb(p)}${escapeHtml(p.name)}</div>`).join('')}<button type="button" onclick="addPackToCart(${i})" class="w-full bg-nl-rose text-white rounded-full py-1.5 font-bold">أضيفي البكج</button></div>`).join('')
@@ -3683,9 +3718,10 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
         window.drawAccount = function () {
             const me = state.userProfile, box = document.getElementById('nl-account'), t = myTier();
             if (!me?.id || !box) return;
+            const pts = Number(me.refPoints || 0);
             box.innerHTML = `<div>مستواك: <b>${t ? t.name : ''}</b></div>`
+                + `<div class="rounded-xl bg-pink-50 p-2 space-y-1">👯 كود دعوتك: <b dir="ltr">${escapeHtml(me.id.slice(0, 8).toUpperCase())}</b><div>عند استخدام صديقتك الكود الخاص بك تحصلي على 50 نقطة (بعد استلام طلبها).</div><div class="h-3 rounded-full bg-white border overflow-hidden"><div class="h-full bg-nl-rose" style="width:${Math.min(100, pts / 10)}%"></div></div><b>وصلتي ${pts} من 1000 نقطة</b></div>`
                 + tiers().map(l => `<div class="rounded-xl border p-2 ${l.name === t?.name ? 'bg-pink-50 border-nl-rose' : ''}"><b>${l.name}</b><div>من ${formatMoney(l.min)} مشتريات مستلمة</div><div>${escapeHtml([l.percent ? `خصم ${l.percent}%` : '', l.perk].filter(Boolean).join('، '))}</div></div>`).join('')
-                + `<div class="rounded-xl bg-pink-50 p-2">👯 كود دعوتك: <b dir="ltr">${escapeHtml(me.id.slice(0, 8).toUpperCase())}</b><div>عند استخدام صديقتك الكود الخاص بك تحصلي على 50 نقطة (بعد استلام طلبها).</div><div>نقاطك: <b>${Number(me.refPoints || 0)}</b> من 1000</div></div>`
                 + '<button type="button" onclick="installApp()" class="w-full border rounded-full py-2 font-bold">📲 ثبّتي الموقع كتطبيق</button>';
         };
         let reviews = null;
@@ -3699,6 +3735,24 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             if (reviews) return draw();
             onSnapshot(query(publicCol('reviews'), where('approved', '==', true)), snap => { reviews = snap.docs.map(d => d.data()); draw(); }, () => {});
         }
+        window.reviewRows = function (o) {
+            const done = readList('nl_my_reviews');
+            return `<div class="w-full space-y-2">${(o.items || []).map((it, i) => {
+                const p = state.products.find(x => x.id === it.productId), key = `${o.id}_${i}`, mineR = done.find(d => d.id === it.productId && d.uid === o.userId);
+                return `<div class="border rounded-xl p-2 bg-white space-y-1"><div class="flex items-center gap-2 font-bold"><span class="w-12 h-12 rounded-lg overflow-hidden shrink-0">${renderMedia(p?.images?.[0] || it.image, it.name)}</span>${escapeHtml(it.name)}</div>`
+                    + (mineR ? `<div>${'★'.repeat(mineR.stars)} ${escapeHtml(mineR.text)}</div>` : `<select id="rs-${key}" class="border rounded-lg p-1">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select><textarea id="rt-${key}" maxlength="200" placeholder="تعليقك" class="w-full border rounded-lg p-2"></textarea><button type="button" onclick="sendOrderReview('${escJsAttr(o.id)}', ${i})" class="bg-nl-rose text-white rounded-full px-4 py-1 font-bold">⭐ أرسلي التقييم</button>`) + '</div>';
+            }).join('')}</div>`;
+        };
+        window.sendOrderReview = async function (orderId, i) {
+            const o = state.orders.find(x => x.id === orderId), productId = o?.items?.[i]?.productId;
+            const uid = state.authUser?.uid || state.userProfile?.id;
+            if (!productId || !uid || !isCloudMode || !db) return;
+            const stars = Number(document.getElementById(`rs-${orderId}_${i}`).value), text = document.getElementById(`rt-${orderId}_${i}`).value.trim();
+            const res = await cloudWrite(setDoc(publicDoc('reviews', `${uid}_${productId}`), { userId: uid, productId, stars, text, approved: false }), 'التقييم');
+            if (!res.ok) return;
+            writeList('nl_my_reviews', [...readList('nl_my_reviews'), { id: productId, uid: o.userId, stars, text }]);
+            window.showToast('وصل تقييمك، بيظهر بعد موافقة المتجر'); renderCustomerPortal();
+        };
         window.writeReview = function () {
             const ids = [...new Set(mine().flatMap(o => (o.items || []).map(i => i.productId)))];
             popup(`<b>⭐ قيّمي منتجاً</b><select id="rv-p" class="w-full border rounded-xl p-2">${state.products.filter(p => ids.includes(p.id)).map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('')}</select><select id="rv-s" class="w-full border rounded-xl p-2">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select><textarea id="rv-t" maxlength="200" placeholder="رأيك" class="w-full border rounded-xl p-2"></textarea><button type="button" onclick="sendReview()" class="w-full bg-nl-rose text-white rounded-full py-2 font-bold">إرسال</button>`);
@@ -3711,7 +3765,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
         };
         let allReviews = null;
         window.adminReviews = function () {
-            const draw = () => popup('<b>⭐ التقييمات</b>' + (allReviews.map(r => `<div class="border rounded-lg p-2">${escapeHtml(state.products.find(p => p.id === r.productId)?.name || '')} ${'★'.repeat(Number(r.stars) || 0)}<div>${escapeHtml(r.text || '')}</div>${r.approved ? '✅ منشور ' : `<button type="button" onclick="setReview('${escJsAttr(r.id)}', true)" class="font-bold text-emerald-700">موافقة</button> `}<button type="button" onclick="setReview('${escJsAttr(r.id)}', false)" class="font-bold text-red-600">حذف</button></div>`).join('') || '<p>لا توجد تقييمات.</p>'));
+            const draw = () => popup('<b>⭐ التقييمات</b>' + (allReviews.map(r => `<div class="border rounded-lg p-2"><span class="inline-block w-10 h-10 rounded-lg overflow-hidden">${renderMedia(state.products.find(p => p.id === r.productId)?.images?.[0], '')}</span> ${state.orders.filter(o => o.userId === r.userId && (o.items || []).some(i => i.productId === r.productId)).map(o => '#' + escapeHtml(o.id)).join(' ')} ${escapeHtml(state.products.find(p => p.id === r.productId)?.name || '')} ${'★'.repeat(Number(r.stars) || 0)}<div>${escapeHtml(r.text || '')}</div>${r.approved ? '✅ منشور ' : `<button type="button" onclick="setReview('${escJsAttr(r.id)}', true)" class="font-bold text-emerald-700">موافقة</button> `}<button type="button" onclick="setReview('${escJsAttr(r.id)}', false)" class="font-bold text-red-600">حذف</button></div>`).join('') || '<p>لا توجد تقييمات.</p>'));
             if (allReviews) return draw();
             onSnapshot(publicCol('reviews'), snap => { const first = !allReviews; allReviews = snap.docs.map(d => ({ id: d.id, ...d.data() })); if (first || document.getElementById('nl-popup')?.textContent.includes('التقييمات')) draw(); }, () => window.showToast('انشر قواعد Firestore الجديدة', 'error'));
         };
@@ -3721,26 +3775,38 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             const phones = state.orders.filter(o => o.status === 'تم التسليم' && o.refCode === code && o.userId !== c.id && o.phone !== c.phone).map(o => o.phone);
             return new Set(phones).size * 50;
         }
+        window.syncReferrals = function () {
+            if (!isCloudMode || !db) return;
+            state.customers.forEach(c => {
+                const n = referralPoints(c);
+                if (n !== Number(c.refPoints || 0)) { c.refPoints = n; cloudWrite(setDoc(publicDoc('usersPublic', c.id), { refPoints: n }, { merge: true }), 'نقاط الدعوة', true); }
+            });
+        };
         window.adminReferrals = function () {
             const list = state.customers.map(c => [c, referralPoints(c)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
             popup('<b>👯 نقاط الدعوة</b>' + (list.map(([c, n]) => `<div>${escapeHtml(c.name || c.email || c.id)}: <b>${n}</b>${n >= 1000 ? ' 🎁 تستحق هدية' : ''}</div>`).join('') || '<p>لا توجد نقاط بعد.</p>'));
             if (isCloudMode && db) list.forEach(([c, n]) => cloudWrite(setDoc(publicDoc('usersPublic', c.id), { refPoints: n }, { merge: true }), 'نقاط الدعوة', true));
         };
         // 15: يعرض طلبات حقيقية فقط، بدون أسماء الزبائن
+        function levelOf(uid) {
+            const spent = uid ? state.orders.filter(o => o.userId === uid && o.status === 'تم التسليم').reduce((a, o) => a + Number(o.totalJOD || 0), 0) : 0;
+            return tiers().filter(t => spent >= t.min).sort((a, b) => b.min - a.min)[0]?.name || tiers()[0].name;
+        }
         function pushRecent(id, st) {
             const o = state.orders.find(x => x.id === id);
             if (!o || !['قيد التجهيز', 'تم الشحن', 'تم التسليم'].includes(st)) return;
-            const recent = [...(state.settings.recent || []).filter(r => r.id !== id), { id, name: o.items?.[0]?.name || '', gov: o.gov || '', at: o.createdAtMs || Date.now() }].slice(-5);
+            const recent = [...(state.settings.recent || []).filter(r => r.id !== id), { id, name: o.items?.[0]?.name || '', level: levelOf(o.userId), at: o.createdAtMs || Date.now() }].slice(-30);
             state.settings.recent = recent;
             if (isCloudMode && db) cloudWrite(setDoc(publicDoc('settings', 'store'), { recent }, { merge: true }), 'الإشعارات', true);
         }
         setInterval(() => {
-            const list = (state.settings.recent || []).filter(r => Date.now() - r.at < 7 * 864e5);
+            const seen = readList('nl_seen'), list = (state.settings.recent || []).filter(r => Date.now() - r.at < 7 * 864e5 && !seen.includes(r.id));
             if (!list.length || state.activeView !== 'store' || document.getElementById('nl-popup')) return;
             const r = list[Math.floor(Math.random() * list.length)], h = Math.max(1, Math.round((Date.now() - r.at) / 36e5));
+            writeList('nl_seen', [...seen, r.id].slice(-100));
             const note = document.createElement('div');
             note.className = 'fixed top-24 left-3 z-40 bg-pink-50 border border-pink-200 text-pink-900 shadow-md rounded-full px-4 py-2 text-[11px] font-bold';
-            note.textContent = `🌸 وحدة من ${r.gov} طلبت ${r.name} قبل ${h < 24 ? `${h} ساعة` : `${Math.round(h / 24)} يوم`}`;
+            note.textContent = `${r.level || tiers()[0].name} قد اشترت ${r.name} قبل ${h < 24 ? `${h} ساعة` : `${Math.round(h / 24)} يوم`}`;
             document.body.appendChild(note); setTimeout(() => note.remove(), 5000);
         }, 90000);
         // 17: بطاقة الروتين
