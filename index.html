@@ -1843,6 +1843,7 @@
             }
 
             if (isAdminUser(user)) {
+                setTimeout(() => uploadPending(), 2000);
                 privateUnsubs.push(onSnapshot(publicCol('orders'), snap => {
                     if (snap.empty && snap.metadata.fromCache) return;
                     const cloudOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -3523,7 +3524,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             document.getElementById('drawer-settings').innerHTML = item('account', '👤 حسابي') + item('orders', '📦 طلباتي') + item('favs', '♡ المفضلة')
                 + `<div class="flex gap-2"><button type="button" onclick="setLang('ar')" class="flex-1 border rounded-xl p-2 font-bold">عربي</button><button type="button" onclick="setLang('en')" class="flex-1 border rounded-xl p-2 font-bold">English</button></div>`
                 + (help ? `<a href="${escapeHtml(help)}" target="_blank" rel="noopener" class="block px-4 py-2.5 font-bold">💬 شكاوى واقتراحات</a>` : '')
-                + '<a href="https://instagram.com/nilferworld" target="_blank" rel="noopener" class="block px-4 py-2.5 font-bold">📸 تابعونا على صفحتنا على الانستغرام</a>'
+                + '<button type="button" onclick="closeMobileDrawer(); document.getElementById(\'floating-ig-link\').click()" class="w-full text-right rounded-xl px-4 py-2.5 font-bold hover:bg-nl-cream">📸 تابعونا على صفحتنا على الانستغرام</button>'
                 + '<button type="button" onclick="googleLogin()" class="w-full text-right rounded-xl px-4 py-2.5 font-bold hover:bg-nl-cream">🔵 المتابعة بحساب Google</button>'
                 + item('share', '🔗 مشاركة الموقع') + item('pay', '💳 طريقة الدفع') + item('install', '📲 تثبيت التطبيق') + item('switch', '🔁 تبديل الحساب') + item('logout', '🚪 تسجيل الخروج');
         };
@@ -3537,7 +3538,10 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
                 const ref = publicDoc('usersPublic', user.uid);
                 if (!(await getDoc(ref)).exists()) await cloudWrite(setDoc(ref, { id: user.uid, name: user.displayName || '', email: user.email || '', phoneCode: '+962', phone: '', country: state.country || 'JO', gov: '', area: '', addr2: '', completedOrders: 0, loyaltyAdjust: 0, claimedGifts: 0 }), 'إنشاء الحساب');
                 location.reload();
-            } catch (e) { window.showToast(e.code === 'auth/operation-not-allowed' ? 'دخول جوجل غير مفعّل بعد' : 'ما تم الدخول بحساب جوجل', 'warn'); }
+            } catch (e) {
+                const why = { 'auth/operation-not-allowed': 'فعّلي Google من Firebase ← Authentication ← Sign-in method', 'auth/unauthorized-domain': 'أضيفي abdallahmoqbill-cmyk.github.io إلى Authorized domains', 'auth/popup-blocked': 'المتصفح منع نافذة جوجل، اسمحي بالنوافذ المنبثقة', 'auth/popup-closed-by-user': 'تسكرت نافذة جوجل قبل اختيار الحساب' }[e.code] || 'ما تم الدخول بحساب جوجل';
+                window.closeMobileDrawer(); popup(`<b>تسجيل جوجل</b><p>${why}</p><p dir="ltr">${escapeHtml(e.code || e.message || '')}</p>`);
+            }
         };
         function popup(html) {
             document.getElementById('nl-popup')?.remove();
@@ -3819,7 +3823,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             const pts = myPoints(me);
             box.innerHTML = `<div>مستواك: <b>${t ? t.name : ''}</b></div>`
                 + `<div class="rounded-xl bg-pink-50 p-2 space-y-1">👯 كود دعوتك: <b dir="ltr">${escapeHtml(me.id.slice(0, 8).toUpperCase())}</b><div>عند استخدام صديقتك الكود الخاص بك تحصلي على ${perFriend()} نقطة (بعد استلام طلبها).</div><div class="h-3 rounded-full bg-white border overflow-hidden"><div class="h-full bg-nl-rose" style="width:${Math.min(100, pts * 100 / refTarget())}%"></div></div><b>وصلتي ${pts} من ${refTarget()} نقطة</b></div>`
-                + '<b class="block text-center text-sm">✨ رحلة عضويتك ✨</b>' + [...tiers()].sort((a, b) => a.min - b.min).map((l, i) => { const now = l.name === t?.name, got = t && l.min <= t.min; return `<div class="flex gap-2 items-stretch"><div class="flex flex-col items-center"><span class="w-9 h-9 rounded-full flex items-center justify-center font-extrabold ${got ? 'bg-nl-rose text-white' : 'bg-white border text-nl-stone'}">${got ? '✓' : i + 1}</span><span class="flex-1 w-0.5 bg-nl-border"></span></div><div class="flex-1 rounded-2xl p-3 border ${now ? 'border-nl-rose shadow-md' : 'border-nl-border'}" style="background:linear-gradient(135deg,${now ? '#f9dfe3,#fdf3e1' : '#fff,#fbf7f4'})"><div class="flex justify-between font-extrabold text-sm"><span>${l.name}</span>${now ? '<span class="text-[10px] bg-nl-rose text-white rounded-full px-2 py-0.5">أنتِ هنا</span>' : ''}</div><div class="text-nl-stone">من ${formatMoney(l.min)}</div><div class="font-bold">${escapeHtml([l.percent ? `خصم ${l.percent}%` : '', l.perk].filter(Boolean).join(' • '))}</div></div></div>`; }).join('')
+                + '<b class="block text-center text-sm">✨ رحلة عضويتك ✨</b>' + [...tiers()].sort((a, b) => a.min - b.min).map((l, i) => { const now = l.name === t?.name, got = t && l.min <= t.min; return `<div class="flex gap-2 items-stretch"><div class="flex flex-col items-center"><span class="w-9 h-9 rounded-full flex items-center justify-center font-extrabold ${got ? 'bg-nl-rose text-white' : 'bg-white border text-nl-stone'}">${got ? '✓' : i + 1}</span><span class="flex-1 w-0.5 bg-nl-border"></span></div><div class="flex-1 rounded-2xl p-3 border ${now ? 'border-nl-rose shadow-md' : 'border-nl-border'}" style="background:linear-gradient(135deg,${now ? '#f9dfe3,#fdf3e1' : '#fff,#fbf7f4'})"><div class="flex justify-between font-extrabold text-sm"><span>${l.name}</span>${now ? '<span class="text-[10px] bg-nl-rose text-white rounded-full px-2 py-0.5">أنتِ هنا</span>' : ''}</div><div class="text-nl-stone">شراء بـ ${formatMoney(l.min)}</div><div class="font-bold">${escapeHtml([l.percent ? `خصم ${l.percent}%` : '', l.perk].filter(Boolean).join(' • '))}</div></div></div>`; }).join('')
         };
         let reviews = null;
         function showReviews(pid) {
