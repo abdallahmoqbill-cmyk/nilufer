@@ -1732,7 +1732,7 @@
                         state.products = state.products.filter((x, i) => !(pend[x.id] === x && cloudIds.has(x.id)));
                         saveLocal(); renderAll();
                     }
-                }, err => { handleSnapshotError('المنتجات', err); showCloudProblem('المنتجات', err); });
+                }, err => { (window.nlErrors = window.nlErrors || {})['قراءة المنتجات'] = err.code; handleSnapshotError('المنتجات', err); showCloudProblem('المنتجات', err); });
 
                 onSnapshot(publicCol('gifts'), snap => {
                     if (!snap.empty || !snap.metadata.fromCache) {
@@ -2800,7 +2800,7 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
                 const isGuest = !(state.userProfile && state.authUser && !state.authUser.isAnonymous);
                 const cleanOrder = {
                     id: orderId, date: new Date().toISOString().slice(0, 10), createdAtMs: Date.now(),
-                    userId: state.userProfile ? state.userProfile.id : (state.authUser ? state.authUser.uid : null),
+                    userId: isGuest ? (state.authUser?.uid || null) : state.userProfile.id,
                     userEmail: state.userProfile?.email || '',
                     name, phoneCode: document.getElementById('co-phone-code').value, phone,
                     country, gov: document.getElementById('co-gov').value, area, addr2: document.getElementById('co-addr2').value.trim(),
@@ -2841,7 +2841,7 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
                         saveLocal();
                         cloudNote = '<p class="text-[11px] text-emerald-700 text-center mt-1">✓ وصل الطلب مباشرة إلى لوحة الإدارة.</p>';
                     } else {
-                        cloudNote = '<p class="text-[11px] text-amber-700 text-center mt-1">تم حفظ الطلب على جهازك وسيُزامن تلقائياً عند توفر الاتصال وصلاحيات Firestore.</p>';
+                        cloudNote = `<p class="text-[11px] text-amber-700 text-center mt-1">⚠️ الطلب لم يصل للمتجر بعد. أرسلي صورة هذه الرسالة للمتجر.<br><span dir="ltr">${escapeHtml(res.error?.code || 'timeout')} | ${auth.currentUser ? 'auth-ok' : 'no-auth'}</span></p>`;
                     }
                 } else {
                     cloudNote = '<p class="text-[11px] text-amber-700 text-center mt-1">تم حفظ الطلب محلياً لعدم الاتصال بالسحابة حالياً.</p>';
@@ -3518,6 +3518,13 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
             const tag = document.createElement('script'); tag.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
             document.body.append(box, tag);
         }
+        window.visitorCheck = async function () {
+            window.closeMobileDrawer();
+            let signin = auth?.currentUser ? (auth.currentUser.isAnonymous ? 'زائر ✅' : 'حساب مسجل ✅') : '';
+            if (!signin) try { await signInAnonymously(auth); signin = 'زائر ✅'; } catch (e) { signin = `❌ ${e.code || e.message}`; }
+            const errors = Object.entries(window.nlErrors || {}).map(([k, v]) => `<div>${escapeHtml(k)}: <b dir="ltr">${escapeHtml(String(v))}</b></div>`).join('');
+            popup(`<b>🔎 فحص الاتصال</b><div>الاتصال: ${isCloudMode ? '✅' : '❌ محلي فقط'}</div><div>دخول الزائر: ${escapeHtml(signin)}</div><div>المنتجات الظاهرة: ${state.products.length}</div><div>طلبات لم تصل: ${state.orders.filter(o => o._pendingSync).length}</div>${errors || '<div>لا أخطاء مسجلة</div>'}`);
+        };
         window.drawSettings = function () {
             const item = (k, t) => `<button type="button" onclick="menuGo('${k}')" class="w-full text-right rounded-xl px-4 py-2.5 font-bold hover:bg-nl-cream">${t}</button>`;
             const help = document.getElementById('floating-wa-link')?.href;
@@ -3526,7 +3533,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
                 + (help ? `<a href="${escapeHtml(help)}" target="_blank" rel="noopener" class="block px-4 py-2.5 font-bold">💬 شكاوى واقتراحات</a>` : '')
                 + '<button type="button" onclick="closeMobileDrawer(); document.getElementById(\'floating-ig-link\').click()" class="w-full text-right rounded-xl px-4 py-2.5 font-bold hover:bg-nl-cream">📸 تابعونا على صفحتنا على الانستغرام</button>'
                 + '<button type="button" onclick="googleLogin()" class="w-full text-right rounded-xl px-4 py-2.5 font-bold hover:bg-nl-cream">🔵 المتابعة بحساب Google</button>'
-                + item('share', '🔗 مشاركة الموقع') + item('pay', '💳 طريقة الدفع') + item('install', '📲 تثبيت التطبيق') + item('switch', '🔁 تبديل الحساب') + item('logout', '🚪 تسجيل الخروج');
+                + item('share', '🔗 مشاركة الموقع') + item('pay', '💳 طريقة الدفع') + item('install', '📲 تثبيت التطبيق') + '<button type="button" onclick="visitorCheck()" class="w-full text-right rounded-xl px-4 py-2.5 font-bold hover:bg-nl-cream">🔎 فحص الاتصال</button>' + item('switch', '🔁 تبديل الحساب') + item('logout', '🚪 تسجيل الخروج');
         };
         window.googleLogin = async function () {
             try {
@@ -3873,9 +3880,9 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
                 return cloudWrite(setDoc(publicDoc('usersPublic', uid), { myReviews: { [x.productId]: { ...data, at: Date.now() } } }, { merge: true }), 'التقييم', true);
             }));
             const failed = results.find(x => x.error);
-            if (failed) { window.showToast(`ما وصل التقييم (${failed.error.code || 'خطأ'})`, 'error'); return; }
+            if (failed) { state.ordersTab = 'rate'; renderCustomerPortal(); popup(`<b>❌ ما انبعت التقييم</b><p dir="ltr">${escapeHtml(failed.error.code || failed.error.message || '')}</p>`); return; }
             writeList('nl_my_reviews', [...readList('nl_my_reviews'), ...rows.map(x => ({ id: x.productId, uid: o.userId, stars: x.stars, text: x.text }))]);
-            window.showToast('وصل تقييمك، شكراً 🌸');
+            popup('<div class="text-center space-y-2"><div class="text-5xl">✅</div><b>تم إرسال تقييمك للإدارة</b><p>شكراً إلك 🌸</p></div>');
         };
         window.writeReview = function () {
             const ids = [...new Set(mine().flatMap(o => (o.items || []).map(i => i.productId)))];
@@ -3890,7 +3897,7 @@ ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية م
         let allReviews = null, reviewOrder = null;
         window.adminReviews = function (orderId) {
             reviewOrder = orderId || null;
-            const draw = () => popup('<b>⭐ التقييمات</b>' + (allReviews.concat(state.customers.flatMap(c => Object.values(c.myReviews || {}).map(x => ({ ...x, local: true })))).filter(r => { const o = state.orders.find(x => x.id === reviewOrder); return !o || (r.userId === o.userId && (o.items || []).some(i => i.productId === r.productId)); }).map(r => `<div class="border rounded-lg p-2"><span class="inline-block w-10 h-10 rounded-lg overflow-hidden">${renderMedia(state.products.find(p => p.id === r.productId)?.images?.[0], '')}</span> ${state.orders.filter(o => o.userId === r.userId && (o.items || []).some(i => i.productId === r.productId)).map(o => '#' + escapeHtml(o.id)).join(' ')} ${escapeHtml(state.products.find(p => p.id === r.productId)?.name || '')} ${'★'.repeat(Number(r.stars) || 0)}<div>${escapeHtml(r.text || '')}</div>${r.local ? '<div>📩 وصل (نشره على صفحة المنتج يحتاج قواعد Firestore)</div>' : r.approved ? '✅ منشور ' : `<button type="button" onclick="setReview('${escJsAttr(r.id)}', true)" class="font-bold text-emerald-700">موافقة</button> `}<button type="button" onclick="setReview('${escJsAttr(r.id)}', false)" class="font-bold text-red-600">حذف</button></div>`).join('') || '<p>لا توجد تقييمات.</p>'));
+            const draw = () => popup('<b>⭐ التقييمات</b>' + (allReviews.concat(state.customers.flatMap(c => Object.values(c.myReviews || {}).map(x => ({ ...x, local: true })))).filter(r => { const o = state.orders.find(x => x.id === reviewOrder); return !o || (r.userId === o.userId && (o.items || []).some(i => i.productId === r.productId)); }).map(r => `<div class="border rounded-lg p-2"><span class="inline-block w-10 h-10 rounded-lg overflow-hidden">${renderMedia(state.products.find(p => p.id === r.productId)?.images?.[0], '')}</span> ${state.orders.filter(o => o.userId === r.userId && (o.items || []).some(i => i.productId === r.productId)).map(o => '#' + escapeHtml(o.id)).join(' ')} ${escapeHtml(state.products.find(p => p.id === r.productId)?.name || '')} ${'★'.repeat(Number(r.stars) || 0)}<div>${escapeHtml(r.text || '')}</div></div>`).join('') || '<p>لا توجد تقييمات.</p>'));
             if (allReviews) return draw();
             onSnapshot(publicCol('reviews'), snap => { const first = !allReviews; allReviews = snap.docs.map(d => ({ id: d.id, ...d.data() })); if (first || document.getElementById('nl-popup')?.textContent.includes('التقييمات')) draw(); }, () => { allReviews = []; draw(); });
         };
