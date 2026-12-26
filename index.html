@@ -48,6 +48,9 @@
         @media (max-width: 639px) { body.cookie-banner-open #floating-ig-link { bottom: 13rem; } body.cookie-banner-open #floating-wa-link { bottom: 10.5rem; } }
     </style>
     <style id="nlf-live-css"></style>
+<style>html.nl-dark{filter:invert(.92) hue-rotate(180deg);background:#111}html.nl-dark img,html.nl-dark video,html.nl-dark canvas{filter:invert(1) hue-rotate(180deg)}.goog-te-banner-frame,iframe.skiptranslate{display:none!important}body{top:0!important}</style>
+<meta name="description" content="Nilufer نيلوفر: متجر عناية بالبشرة والجسم وإكسسوارات في الأردن وفلسطين وسوريا.">
+<link rel="canonical" href="https://abdallahmoqbill-cmyk.github.io/nilufer/">
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -105,7 +108,8 @@
                     <svg class="w-4 h-4 text-nl-rose" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                     <span id="header-user-label" class="hidden sm:inline">حسابي</span>
                 </button>
-                <button type="button" onclick="openCartDrawer()" class="relative flex items-center gap-1.5 bg-nl-rose hover:bg-nl-roseDark text-white px-3.5 py-2 rounded-full shadow-sm transition active:scale-95 text-xs font-bold">
+                <button type="button" onclick="openMenu()" aria-label="القائمة" class="border border-nl-border rounded-full px-3 py-2 text-lg leading-none">☰</button>
+<button type="button" onclick="openCartDrawer()" class="relative flex items-center gap-1.5 bg-nl-rose hover:bg-nl-roseDark text-white px-3.5 py-2 rounded-full shadow-sm transition active:scale-95 text-xs font-bold">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
                     <span class="hidden sm:inline">السلة</span>
                     <span id="header-cart-badge" class="bg-white text-nl-roseDark min-w-[20px] h-5 px-1 rounded-full text-[11px] font-extrabold flex items-center justify-center">0</span>
@@ -362,7 +366,8 @@
                     <select id="admin-filter-country" onchange="renderAdminOrders()" class="border border-nl-border rounded-xl px-3 py-1.5 text-xs font-bold bg-nl-cream">
                         <option value="ALL">كل الدول</option><option value="JO">🇯🇴 الأردن</option><option value="SY">🇸🇾 سوريا</option><option value="PS">🇵🇸 فلسطين</option>
                     </select>
-                    <select id="admin-filter-status" onchange="renderAdminOrders()" class="border border-nl-border rounded-xl px-3 py-1.5 text-xs font-bold bg-nl-cream">
+                    <button type="button" onclick="adminReviews()" class="border border-nl-rose rounded-xl px-3 py-1.5 text-xs font-bold">⭐ تقييمات المشتريات</button>
+<select id="admin-filter-status" onchange="renderAdminOrders()" class="border border-nl-border rounded-xl px-3 py-1.5 text-xs font-bold bg-nl-cream">
                         <option value="ALL">كل الحالات</option><option value="قيد المراجعة">قيد المراجعة</option><option value="قيد التجهيز">قيد التجهيز</option><option value="تم الشحن">تم الشحن</option><option value="تم التسليم">تم التسليم</option><option value="ملغى">ملغى</option>
                     </select>
                     <button type="button" id="btn-sync-pending-orders" onclick="syncPendingOrders(false)" class="hidden bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap">مزامنة الطلبات المعلّقة</button>
@@ -370,7 +375,7 @@
                 <div class="bg-white border border-nl-border rounded-3xl shadow-soft overflow-x-auto">
                     <table class="w-full text-right text-xs min-w-[920px]">
                         <thead class="bg-nl-cream text-nl-stone border-b border-nl-border">
-                            <tr><th class="p-3">رقم الطلب</th><th class="p-3">الزبون</th><th class="p-3">الهاتف / العنوان</th><th class="p-3">المنتجات</th><th class="p-3">الدفع والإجمالي</th><th class="p-3">التجهيز والتوصيل</th><th class="p-3">الحالة (الولاء)</th><th class="p-3">إجراء</th></tr>
+                            <tr><th class="p-3">رقم الطلب</th><th class="p-3">الزبون</th><th class="p-3">الهاتف / العنوان</th><th class="p-3">المنتجات</th><th class="p-3">الدفع والإجمالي</th><th class="p-3">الأكواد والخصومات</th><th class="p-3">ملاحظات الطلب</th><th class="p-3">التجهيز والتوصيل</th><th class="p-3">الحالة (الولاء)</th><th class="p-3">إجراء</th></tr>
                         </thead>
                         <tbody id="admin-orders-tbody" class="divide-y divide-nl-border"></tbody>
                     </table>
@@ -467,7 +472,7 @@
             <!-- TAB 5: SETTINGS, IBAN/CLIQ (TEMU STYLE) & HOME IMAGES -->
             <div id="admin-panel-settings" class="hidden">
 <details class="border rounded-2xl p-3 mb-4 text-xs" ontoggle="drawOffers()"><summary class="font-bold">🏷️ العروض: أكواد الخصم، عرض القسم، التغليف</summary><div class="grid gap-2 pt-2">
-<div class="flex gap-2 flex-wrap"><button type="button" onclick="adminReviews()" class="border rounded-full px-3 py-1.5 font-bold">⭐ التقييمات</button><button type="button" onclick="adminReferrals()" class="border rounded-full px-3 py-1.5 font-bold">👯 نقاط الدعوة</button></div>
+<div class="flex gap-2 flex-wrap"><button type="button" onclick="adminReferrals()" class="border rounded-full px-3 py-1.5 font-bold">👯 نقاط الدعوة</button></div>
 <div id="of-codes" class="flex flex-wrap gap-2"></div>
 <input id="of-code" placeholder="كود مثل NILU10" dir="ltr" class="border rounded-xl px-3 py-2"><input id="of-pct" type="number" placeholder="نسبة الخصم %" class="border rounded-xl px-3 py-2"><button type="button" onclick="addCoupon()" class="border rounded-full px-3 py-1.5 font-bold">إضافة الكود</button>
 <b>مستويات العضوية: مجموع المشتريات ونسبة الخصم</b>
@@ -988,7 +993,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getAuth, signInAnonymously, createUserWithEmailAndPassword, signInWithEmailAndPassword, EmailAuthProvider, reauthenticateWithCredential, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, EmailAuthProvider, reauthenticateWithCredential, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const ADMIN_EMAIL = 'niluferworld@gmail.com';
@@ -2469,7 +2474,10 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
             }
             document.getElementById('co-summary-box').innerHTML = `
                 <div class="flex justify-between"><span>المجموع الفرعي:</span><strong>${formatMoney(sub, code)}</strong></div>
-                <div class="flex justify-between"><span>التوصيل (${c.name}):</span><strong>${formatShipping(code)}</strong></div>
+                <div class="flex justify-between"><span>التوصيل (${c.name}):</span><strong>${shipFee(c, sub) === 0 ? 'مجاني 🎉' : formatShipping(code)}</strong></div>
+                ${shipFee(c, sub) === 0 ? '<div class="text-emerald-700 font-bold">✅ صار التوصيل مجاني لأن طلبك 50 د.أ أو أكثر</div>' : `<div class="text-nl-stone">باقي ${formatMoney(Math.max(0, 50 - sub), code)} للتوصيل المجاني</div>`}
+                ${x.couponCode ? `<div>🏷️ كود الخصم: <b>${escapeHtml(x.couponCode)}</b></div>` : ''}
+                ${x.refCode ? `<div>👯 كود صديقة: <b>${escapeHtml(x.refCode)}</b> (بيعطي صاحبته 50 نقطة بعد التسليم)</div>` : ''}
                 ${x.discountJOD ? `<div class="flex justify-between text-emerald-700"><span>✅ تم الخصم: ${escapeHtml(x.discountReason)}</span><strong>-${formatMoney(x.discountJOD, code)}</strong></div>` : ''}
                 ${x.wrapFeeJOD ? `<div class="flex justify-between"><span>تغليف الهدية:</span><strong>+${formatMoney(x.wrapFeeJOD, code)}</strong></div>` : ''}
                 ${codFee > 0 ? `<div class="flex justify-between text-nl-roseDark"><span>رسوم الدفع عند الاستلام:</span><strong>+${c.code === 'JO' ? `${codFee} د.أ` : `${codFee} د.أ (≈ ${formatMoney(codFee, code)})`}</strong></div>` : ''}
@@ -3190,8 +3198,8 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
             const myOrders = state.orders.filter(o => o.userId === c.id || (c.email && o.userEmail === c.email));
             const tab = state.ordersTab || 'open';
             const shown = myOrders.filter(o => tab === 'open' ? o.status !== 'تم التسليم' : o.status === 'تم التسليم').sort((x, y) => (y.createdAtMs || 0) - (x.createdAtMs || 0));
-            document.getElementById('customer-orders-list').innerHTML = `<div class="grid grid-cols-3 gap-1">${[['open', 'الحالية'], ['done', 'المكتملة'], ['rate', '⭐ التقييم']].map(([k, t]) => `<button type="button" onclick="showOrdersTab('${k}')" class="rounded-full border py-2 text-xs font-bold ${tab === k ? 'bg-nl-rose text-white' : 'bg-white'}">${t}</button>`).join('')}</div>`
-                + (shown.map(o => tab === 'rate' ? window.reviewForm(o) : `
+            document.getElementById('customer-orders-list').innerHTML = `<div class="grid grid-cols-4 gap-1">${[['open', 'الحالية'], ['done', 'المكتملة'], ['rate', '⭐ التقييم'], ['codes', '🏷️ أكوادي']].map(([k, t]) => `<button type="button" onclick="showOrdersTab('${k}')" class="rounded-full border py-2 text-xs font-bold ${tab === k ? 'bg-nl-rose text-white' : 'bg-white'}">${t}</button>`).join('')}</div>`
+                + (tab === 'codes' ? `<div class="rounded-xl border p-3 text-xs space-y-2">كود دعوتك: <b dir="ltr">${escapeHtml(c.id.slice(0, 8).toUpperCase())}</b><div>نقاطك: <b>${Number(c.refPoints || 0)}</b> من 1000</div>${myOrders.map(o => { const t = window.orderCodes(o, false, 'codes'); return t ? `<div class="border-t pt-1">طلب #${escapeHtml(o.id)}${t}</div>` : ''; }).join('')}</div>` : shown.map(o => tab === 'rate' ? window.reviewForm(o) : `
                     <div class="border border-nl-border rounded-2xl p-3 text-xs space-y-1.5 bg-nl-cream/30">
                         <div class="flex justify-between items-center font-bold">
                             <span>طلب #${escapeHtml(o.id)}</span>
@@ -3370,7 +3378,7 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
                 const thumb = firstIt ? (safeMediaUrl(firstIt.image) || safeMediaUrl(firstProd?.images?.[0]) || 'svg:serum') : 'svg:serum';
                 const hasProof = !!safeMediaUrl(o.paymentProofImage);
                 return `<tr>
-                <td class="p-3 font-bold">#${escapeHtml(o.id)}<div class="text-[10px] text-nl-stone font-normal">${escapeHtml(o.date || '')}</div>${o._pendingSync ? '<div class="text-[9px] text-amber-600">محلي بانتظار المزامنة</div>' : ''}</td>
+                <td class="p-3 font-bold">#${escapeHtml(o.id)}<div class="text-[10px] text-nl-stone font-normal">${escapeHtml(window.orderWhen(o))}</div><div class="text-[10px] font-mono" dir="ltr">${escapeHtml((o.phoneCode || '') + (o.phone || ''))}</div>${o._pendingSync ? '<div class="text-[9px] text-amber-600">محلي بانتظار المزامنة</div>' : ''}</td>
                 <td class="p-3 font-bold">${escapeHtml(o.name)}${o.userEmail ? `<div class="text-[10px] font-normal text-nl-stone" dir="ltr">${escapeHtml(o.userEmail)}</div>` : ''}</td>
                 <td class="p-3"><div dir="ltr" class="text-right font-mono">${escapeHtml((o.phoneCode || '') + (o.phone || ''))}</div><div class="text-[11px] text-nl-stone">${escapeHtml(DEFAULT_COUNTRIES[o.country]?.name || o.country)} • ${escapeHtml(o.gov || '')} - ${escapeHtml(o.area || '')}${o.addr2 ? ` (${escapeHtml(o.addr2)})` : ''}</div></td>
                 <td class="p-3">
@@ -3389,11 +3397,12 @@ ${gapHint()}<button type="button" onclick="saveCartLater()" class="border border
 
 ${o.giftName ? `<div class="text-xs font-bold text-emerald-700">🎁 هدية مع الطلب: ${escapeHtml(o.giftName)}</div>` : ''}
                     <div class="text-nl-roseDark">${formatMoney(o.totalJOD, o.country)}${Number(o.codFeeJOD || 0) > 0 ? ` <span class="text-[10px] font-normal text-nl-stone">(+${o.codFeeJOD} د.أ استلام)</span>` : ''}</div>
-${window.orderCodes(o)}
                     ${o.txRef ? `<div class="text-[10px] text-nl-stone font-mono">مرجع: ${escapeHtml(o.txRef)}</div>` : ''}
                     ${hasProof ? `<button type="button" onclick="openLightbox('${escJsAttr(o.paymentProofImage)}', 'إيصال تحويل طلب #${escJsAttr(o.id)}')" class="mt-1 inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full">📎 صورة التحويل</button>` : ''}
                 </td>
-                <td class="p-3 min-w-[190px]">${etaControls(o)}</td>
+                <td class="p-3 min-w-[160px]">${window.orderCodes(o, true, 'codes') || '—'}</td>
+<td class="p-3 min-w-[140px]">${window.orderCodes(o, true, 'notes') || '—'}</td>
+<td class="p-3 min-w-[190px]">${etaControls(o)}</td>
 <td class="p-3"><select onchange="updateOrderStatus('${escJsAttr(o.id)}', this.value)" class="border border-nl-border rounded-lg p-1 bg-white">${['قيد المراجعة', 'قيد التجهيز', 'تم الشحن', 'تم التسليم', 'ملغى'].map(s => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>${o.status === 'تم التسليم' ? `<button type="button" onclick="adminReviews('${escJsAttr(o.id)}')" class="block mt-1 text-[11px] font-bold text-nl-roseDark">⭐ التقييم</button>` : ''}</td>
                 <td class="p-3">
                     <div class="flex flex-col gap-1.5 min-w-[100px]">
@@ -3403,7 +3412,7 @@ ${window.orderCodes(o)}
                     </div>
                 </td>
             </tr>`;
-            }).join('') : '<tr><td colspan="8" class="p-8 text-center text-nl-stone font-bold">لا توجد طلبات مطابقة</td></tr>';
+            }).join('') : '<tr><td colspan="10" class="p-8 text-center text-nl-stone font-bold">لا توجد طلبات مطابقة</td></tr>';
         };
         async function adjustStockForOrder(order, direction) {
             for (const item of (order.items || [])) {
@@ -3467,6 +3476,57 @@ ${window.orderCodes(o)}
             btn.textContent = on ? '♥ بالمفضلة' : '♡ للمفضلة';
         };
         const thumb = p => `<span class="inline-block w-10 h-10 shrink-0 rounded-lg overflow-hidden">${renderMedia(p.images?.[0], p.name)}</span>`;
+        const flag = k => localStorage.getItem(k) === '1';
+        const applyDark = () => document.documentElement.classList.toggle('nl-dark', flag('nl_dark'));
+        applyDark();
+        const closeMenu = () => document.getElementById('nl-popup')?.remove();
+        window.menuGo = function (what) {
+            closeMenu();
+            if (what === 'account') switchView('customer');
+            else if (what === 'orders') { state.ordersTab = 'open'; switchView('customer'); renderCustomerPortal(); setTimeout(() => document.getElementById('customer-orders-list').scrollIntoView(), 100); }
+            else if (what === 'dark') { localStorage.setItem('nl_dark', flag('nl_dark') ? '0' : '1'); applyDark(); }
+            else if (what === 'share') { const url = location.origin + location.pathname; navigator.share ? navigator.share({ title: 'Nilufer', url }).catch(() => {}) : navigator.clipboard.writeText(url).then(() => window.showToast('انتسخ الرابط')); }
+            else if (what === 'pay') window.showToast('طريقة الدفع: قريباً');
+            else if (what === 'switch') window.logoutUser().then?.(() => switchView('customer'));
+            else if (what === 'logout') window.logoutUser();
+            else if (what === 'favs') window.openFavs();
+            else if (what === 'install') window.installApp();
+        };
+        window.setLang = function (lang) {
+            const value = lang === 'en' ? '/ar/en' : '';
+            for (const domain of ['', `;domain=${location.hostname}`]) document.cookie = `googtrans=${value};path=/${domain}${value ? '' : ';max-age=0'}`;
+            localStorage.setItem('nl_lang', lang); location.reload();
+        };
+        if (localStorage.getItem('nl_lang') === 'en') {
+            window.googleTranslateElementInit = () => new window.google.translate.TranslateElement({ pageLanguage: 'ar', includedLanguages: 'en', autoDisplay: false }, 'nl-translate');
+            const box = document.createElement('div'); box.id = 'nl-translate'; box.hidden = true;
+            const tag = document.createElement('script'); tag.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+            document.body.append(box, tag);
+        }
+        window.openMenu = function () {
+            const item = (k, t) => `<button type="button" onclick="menuGo('${k}')" class="w-full text-right border rounded-xl p-2.5 font-bold">${t}</button>`;
+            const help = [...document.querySelectorAll('a')].find(a => a.textContent.includes('شكاوى'))?.href;
+            popup(item('account', '👤 حسابي') + item('orders', '📦 طلباتي') + item('favs', '♡ المفضلة') + item('dark', '🌙 الوضع الداكن')
+                + `<div class="flex gap-2"><button type="button" onclick="setLang('ar')" class="flex-1 border rounded-xl p-2 font-bold">عربي</button><button type="button" onclick="setLang('en')" class="flex-1 border rounded-xl p-2 font-bold">English</button></div>`
+                + `<div>🌍 الدولة</div><div class="flex gap-2">${[['JO', 'الأردن'], ['SY', 'سوريا'], ['PS', 'فلسطين']].map(([k, t]) => `<button type="button" onclick="setCountry('${k}')" class="flex-1 border rounded-xl p-2 ${state.country === k ? 'bg-nl-rose text-white' : ''}">${t}</button>`).join('')}</div>`
+                + (help ? `<a href="${escapeHtml(help)}" target="_blank" rel="noopener" class="block border rounded-xl p-2.5 font-bold">💬 شكاوى واقتراحات</a>` : '')
+                + item('share', '🔗 مشاركة الموقع') + item('pay', '💳 طريقة الدفع') + item('install', '📲 تثبيت التطبيق') + item('switch', '🔁 تبديل الحساب') + item('logout', '🚪 تسجيل الخروج'));
+        };
+        window.googleLogin = async function () {
+            try {
+                const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
+                closeMenu();
+                const ref = publicDoc('usersPublic', user.uid);
+                if (!(await getDoc(ref)).exists()) await cloudWrite(setDoc(ref, { id: user.uid, name: user.displayName || '', email: user.email || '', phoneCode: '+962', phone: '', country: state.country || 'JO', gov: '', area: '', addr2: '', completedOrders: 0, loyaltyAdjust: 0, claimedGifts: 0 }), 'إنشاء الحساب');
+                location.reload();
+            } catch (e) { window.showToast(e.code === 'auth/operation-not-allowed' ? 'دخول جوجل غير مفعّل بعد' : 'ما تم الدخول بحساب جوجل', 'warn'); }
+        };
+        setTimeout(() => {
+            if (!isCloudMode || sessionStorage.getItem('nl_google_asked') || (auth.currentUser && !auth.currentUser.isAnonymous)) return;
+            if (document.getElementById('nl-popup')) return;
+            sessionStorage.setItem('nl_google_asked', '1');
+            popup('<b>🌸 أهلاً بك في Nilufer</b><p>اربطي حسابك بجوجل لتحفظي طلباتك ونقاطك.</p><button type="button" onclick="googleLogin()" class="w-full bg-nl-rose text-white rounded-full py-2.5 font-bold">المتابعة بحساب Google</button>');
+        }, 4000);
         function popup(html) {
             document.getElementById('nl-popup')?.remove();
             const box = document.createElement('div');
@@ -3816,11 +3876,11 @@ ${window.orderCodes(o)}
         }
         window.orderWhen = o => `${o.date || ''}${o.createdAtMs ? ` ${new Date(o.createdAtMs).toLocaleTimeString('ar-JO', { hour: '2-digit', minute: '2-digit' })}` : ''}`;
         const phoneKey = v => String(v || '').replace(/\D/g, '').slice(-9);
-        window.orderCodes = function (o, admin = true) {
+        window.orderCodes = function (o, admin = true, part) {
             const friend = admin && o.refCode ? state.customers.find(c => c.id.slice(0, 8).toUpperCase() === o.refCode) : null;
             const self = friend && (o.userId === friend.id || phoneKey(friend.phone) === phoneKey(o.phone));
             const points = !o.refCode || !admin ? '' : !friend ? 'كود غير معروف' : self ? '⚠️ كودها هي، لا تُحسب' : o.status === 'تم التسليم' ? '✅ تُحسب (مرة لكل صديقة)' : '⏳ تُحسب بعد التسليم';
-            const lines = [
+            let lines = [
                 o.couponCode ? `🏷️ كود خصم: ${o.couponCode}` : '',
                 o.refCode ? `👯 كود صديقة: ${o.refCode}${friend ? ` (${friend.name || friend.email})` : ''} ${points}` : '',
                 o.discountJOD ? `✅ خصم ${Number(o.discountJOD)} د.أ: ${o.discountReason || o.discountType || ''}` : '',
@@ -3829,13 +3889,15 @@ ${window.orderCodes(o)}
                 o.wrapMsg || '',
                 o.discreet ? '🤫 بدون فاتورة' : ''
             ].filter(Boolean);
+            if (part) lines = lines.filter(t => /^(🏷|👯|✅)/u.test(t) === (part === 'codes'));
             return lines.length ? `<div class="text-[11px] font-bold">${lines.map(escapeHtml).join('<br>')}</div>` : '';
         };
+        const triedPoints = new Set();
         window.syncReferrals = function () {
             if (!isCloudMode || !db) return;
             state.customers.forEach(c => {
                 const n = referralPoints(c);
-                if (n !== Number(c.refPoints || 0)) { c.refPoints = n; cloudWrite(setDoc(publicDoc('usersPublic', c.id), { refPoints: n }, { merge: true }), 'نقاط الدعوة').then(res => { if (!res.ok) c.refPoints = -1; }); }
+                if (n !== Number(c.refPoints || 0) && !triedPoints.has(c.id + ':' + n)) { triedPoints.add(c.id + ':' + n); c.refPoints = n; cloudWrite(setDoc(publicDoc('usersPublic', c.id), { refPoints: n }, { merge: true }), 'نقاط الدعوة'); }
             });
         };
         window.adminReferrals = function () {
